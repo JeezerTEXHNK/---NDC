@@ -49,6 +49,7 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 		Value = def.Slot;
 
 		WorldModelPrefab = string.IsNullOrEmpty( def.WorldModel ) ? null : GameObject.GetPrefab( def.WorldModel );
+		ViewModelPrefab = string.IsNullOrEmpty( def.ViewModel ) ? null : GameObject.GetPrefab( def.ViewModel );
 		HoldType = def.HoldType;
 
 		UsesAmmo = true;

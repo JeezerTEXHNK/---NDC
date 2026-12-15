@@ -14,10 +14,13 @@ public sealed class SoldierControls : Component
 	{
 		if ( IsProxy ) return;
 
+		var dead = GetComponent<SoldierHealth>() is { IsDead: true };
+		UpdateFirstPersonTag( dead );
+
 		var inventory = GetComponent<BaseInventoryComponent>();
 		if ( !inventory.IsValid() ) return;
 
-		if ( GetComponent<SoldierHealth>() is { IsDead: true } ) return;
+		if ( dead ) return;
 
 		for ( int i = 0; i < SlotActions.Length; i++ )
 		{
@@ -43,6 +46,21 @@ public sealed class SoldierControls : Component
 		var wheel = Input.MouseWheel.y;
 		if ( Input.Pressed( "SlotNext" ) || wheel < 0 ) Cycle( inventory, +1 );
 		else if ( Input.Pressed( "SlotPrev" ) || wheel > 0 ) Cycle( inventory, -1 );
+	}
+
+	/// <summary>
+	/// First-person arms and gun carry the "firstperson" tag. Hide them from the camera in third
+	/// person (C toggles the view) and while dead; the gun in the body's hand is shown instead.
+	/// </summary>
+	void UpdateFirstPersonTag( bool dead )
+	{
+		var camera = Scene.Camera;
+		var controller = GetComponent<PlayerController>();
+		if ( !camera.IsValid() || !controller.IsValid() ) return;
+
+		var hide = dead || controller.ThirdPerson;
+		if ( hide ) camera.RenderExcludeTags.Add( "firstperson" );
+		else camera.RenderExcludeTags.Remove( "firstperson" );
 	}
 
 	static void Cycle( BaseInventoryComponent inventory, int direction )
