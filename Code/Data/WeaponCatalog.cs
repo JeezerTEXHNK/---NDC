@@ -88,6 +88,12 @@ public static class WeaponCatalog
 		if ( !string.IsNullOrEmpty( weapon.AmmoType ) && ResourceLibrary.Get<BaseAmmoResource>( weapon.AmmoType ) is null )
 			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': ammo type '{weapon.AmmoType}' not found." );
 
+		foreach ( var sound in new[] { weapon.AttackSound, weapon.DryFireSound } )
+		{
+			if ( !string.IsNullOrEmpty( sound ) && ResourceLibrary.Get<SoundEvent>( sound ) is null )
+				Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': sound '{sound}' not found." );
+		}
+
 		if ( weapon.Slot < 1 || weapon.Slot > 6 )
 			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': slot must be 1..6." );
 

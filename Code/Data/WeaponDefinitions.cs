@@ -99,7 +99,7 @@ public sealed class WeaponDefinition
 	public float DeployTime { get; set; } = 0.3f;
 
 	public string AttackSound { get; set; }
-	public string DryFireSound { get; set; } = "weapons/magnum/sounds/revolver_dry.sound";
+	public string DryFireSound { get; set; } = "sounds/weapons/mrp_dry_fire.sound";
 
 	/// <summary>
 	/// Units allowed to take this weapon. Empty = every unit.

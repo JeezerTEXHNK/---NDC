@@ -226,6 +226,9 @@ public sealed class GameManager : Component, Component.INetworkListener
 		var controller = go.AddComponent<PlayerController>();
 		controller.CreateBodyRenderer();
 
+		// Bones as GameObjects: weapons attach to the "hold_r" bone, without it they'd lie at the feet.
+		controller.Renderer.CreateBoneObjects = true;
+
 		// Tag the movement capsule so bullets skip it and hit the hitboxes instead.
 		controller.BodyCollisionTags = new TagSet();
 		controller.BodyCollisionTags.Add( PlayerColliderTag );
