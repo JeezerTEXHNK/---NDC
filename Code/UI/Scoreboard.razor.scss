@@ -282,3 +282,11 @@ i
 	border-color: $accent;
 	background-color: rgba( 183, 194, 106, 0.25 );
 }
+
+.arrest-row
+{
+	flex-shrink: 0;
+
+	.seconds { width: 100px; margin-right: 6px; }
+	.grow { flex-grow: 1; }
+}

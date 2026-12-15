@@ -50,6 +50,12 @@ public sealed class PlayerRecord
 	/// </summary>
 	public List<AwardRecord> Awards { get; set; } = new();
 
+	/// <summary>
+	/// Time left in the detention cell. Survives a reconnect: leaving doesn't end an arrest.
+	/// </summary>
+	public float ArrestSecondsLeft { get; set; }
+	public string ArrestReason { get; set; }
+
 	public DateTime FirstJoinUtc { get; set; }
 	public DateTime LastSeenUtc { get; set; }
 	public double PlaytimeSeconds { get; set; }

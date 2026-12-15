@@ -12,7 +12,7 @@
         <div class="board">
             <div class="header">
                 <div class="title">@ServerTitle()</div>
-                <div class="count">Игроков: @soldiers.Count / @MaxPlayers()</div>
+                <div class="count">@($"Игроков: {soldiers.Count} / {MaxPlayers()}")</div>
             </div>
 
             <div class="body">
@@ -44,12 +44,20 @@
                                     {
                                         <i class="skull">close</i>
                                     }
+                                    @if ( s.IsArrested || s.IsCuffed )
+                                    {
+                                        <i class="skull">lock</i>
+                                    }
+                                    @if ( s.IsWanted )
+                                    {
+                                        <i class="skull">directions_run</i>
+                                    }
                                     @if ( connection is not null && Sandbox.Platform.VoiceChat.IsMuted( connection ) )
                                     {
                                         <i class="muted">volume_off</i>
                                     }
                                 </span>
-                                <span class="ping">@PingText( connection )</span>
+                                <span class="ping">@(s.IsBot ? "бот" : PingText( connection ))</span>
                             </div>
                         }
                     }
@@ -65,7 +73,7 @@
                     <div class="card">
                         <div class="card-header">
                             <div class="card-caption">ВОЕННЫЙ БИЛЕТ</div>
-                            <div class="card-number">№ @target.NumberText</div>
+                            <div class="card-number">@($"№ {target.NumberText}")</div>
                         </div>
 
                         <div class="card-name">@target.Nick</div>
@@ -82,15 +90,15 @@
                             }
                             <div class="field"><span class="label">Звание</span><span class="value">@(target.Rank?.Name ?? "—")</span></div>
                             <div class="field"><span class="label">Должность</span><span class="value">@(string.IsNullOrWhiteSpace( target.Duty ) ? "—" : target.Duty)</span></div>
-                            <div class="field"><span class="label">Уровень</span><span class="value">@target.CharacterLevel (в подразделении @target.UnitLevel)</span></div>
+                            <div class="field"><span class="label">Уровень</span><span class="value">@($"{target.CharacterLevel} (в подразделении {target.UnitLevel})")</span></div>
                             <div class="field"><span class="label">Опыт до уровня</span><span class="value">@XpText( target )</span></div>
-                            <div class="field"><span class="label">Боевой счёт</span><span class="value">уничтожено @target.Kills · погиб @target.Deaths</span></div>
+                            <div class="field"><span class="label">Боевой счёт</span><span class="value">@($"уничтожено {target.Kills} · погиб {target.Deaths}")</span></div>
                             @if ( me.IsValid() && (me == target || me.IsStaffAdmin) )
                             {
                                 <div class="field"><span class="label">Деньги</span><span class="value money">@ProgressionCatalog.FormatMoney( target.Credits )</span></div>
                             }
                             <div class="field"><span class="label">В строю</span><span class="value">@PlaytimeText( target.PlaytimeSeconds )</span></div>
-                            <div class="field"><span class="label">Состояние</span><span class="value @(targetDead ? "bad" : "good")">@(targetDead ? "погиб" : "в строю")</span></div>
+                            <div class="field"><span class="label">Состояние</span><span class="value @(targetDead || target.IsWanted || target.IsRestrained ? "bad" : "good")">@StateText( target, targetDead )</span></div>
                         </div>
 
                         <div class="section-title">Награды</div>
@@ -128,7 +136,7 @@
 
                         @if ( CanCommand( me, target ) )
                         {
-                            <div class="section-title clickable" onclick=@(() => ToggleSection( "duty" ))>Должность @Arrow( "duty" )</div>
+                            <div class="section-title clickable" onclick=@(() => ToggleSection( "duty" ))>@($"Должность {Arrow( "duty" )}")</div>
                             @if ( _section == "duty" )
                             {
                                 <div class="actions wrap">
@@ -143,7 +151,7 @@
                                 </div>
                             }
 
-                            <div class="section-title clickable" onclick=@(() => ToggleSection( "award" ))>Наградить @Arrow( "award" )</div>
+                            <div class="section-title clickable" onclick=@(() => ToggleSection( "award" ))>@($"Наградить {Arrow( "award" )}")</div>
                             @if ( _section == "award" )
                             {
                                 <TextEntry class="reason" Value:bind=@_awardReason Placeholder="За что (необязательно)" MaxLength=@(120) />
@@ -161,13 +169,40 @@
 
                         @if ( TransferTargets( me, target ).Any() )
                         {
-                            <div class="section-title clickable" onclick=@(() => ToggleSection( "transfer" ))>Перевод @Arrow( "transfer" )</div>
+                            <div class="section-title clickable" onclick=@(() => ToggleSection( "transfer" ))>@($"Перевод {Arrow( "transfer" )}")</div>
                             @if ( _section == "transfer" )
                             {
                                 <div class="actions wrap">
                                     @foreach ( var t in TransferTargets( me, target ) )
                                     {
                                         <div class="btn small" onclick=@(() => AdminCommands.RequestAssign( target.CharacterNumber, t.UnitId, t.UnitId == target.UnitId ? target.RankId : "", t.ServiceId ?? "" ))>@t.Label</div>
+                                    }
+                                </div>
+                            }
+                        }
+
+                        @if ( CanArrest( me, target ) )
+                        {
+                            <div class="section-title">Задержание</div>
+                            @if ( target.IsArrested )
+                            {
+                                <div class="muted-line">@($"Под арестом ещё {ArrestTime( target.ArrestSecondsLeft )}: {target.ArrestReason}")</div>
+                                <div class="actions wrap">
+                                    <div class="btn" onclick=@(() => AdminCommands.RequestRelease( target.CharacterNumber ))><i>lock_open</i>Освободить</div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="muted-line">@ArrestHint( me, target )</div>
+                                <div class="arrest-row">
+                                    <TextEntry class="reason seconds" Value:bind=@_arrestSeconds Placeholder="Секунды" MaxLength=@(9) />
+                                    <TextEntry class="reason grow" Value:bind=@_arrestReason Placeholder="Причина ареста" MaxLength=@(120) />
+                                </div>
+                                <div class="actions wrap">
+                                    <div class="btn danger" onclick=@(() => Confirm( "arrest", () => Arrest( target ) ))><i>lock</i>@ConfirmLabel( "arrest", "Арестовать" )</div>
+                                    @if ( target.IsCuffed )
+                                    {
+                                        <div class="btn" onclick=@(() => AdminCommands.RequestUncuff( target.CharacterNumber ))><i>link_off</i>Снять наручники</div>
                                     }
                                 </div>
                             }
@@ -184,6 +219,7 @@
                                 {
                                     <div class="btn" onclick=@(() => AdminCommands.RequestGoto( n ))><i>login</i>Телепорт к нему</div>
                                     <div class="btn" onclick=@(() => AdminCommands.RequestBring( n ))><i>call_received</i>Призвать</div>
+                                    <div class="btn" onclick=@(() => Spectator.Start( n ))><i>visibility</i>Следить</div>
                                 }
                                 <div class="btn" onclick=@(() => AdminCommands.RequestReturn( n ))><i>undo</i>Вернуть</div>
                                 <div class="btn" onclick=@(() => AdminCommands.RequestRespawn( n ))><i>restart_alt</i>Респавн</div>
@@ -236,6 +272,10 @@
     string _section;
 
     string _awardReason = "";
+
+    string _arrestReason = "";
+
+    string _arrestSeconds = "300";
 
     record Group( string Title, int Order, List<Soldier> Members );
 
@@ -319,6 +359,49 @@
     /// Administration, or the soldier's commander: an officer of the same unit with a higher rank.
     /// A guess for the UI only, the host checks again.
     /// </summary>
+    /// <summary>
+    /// Staff and military police see the arrest section. A guess for the UI, the host checks again.
+    /// </summary>
+    static bool CanPolice( Soldier me ) => me.IsValid() && (me.IsStaffEventMaster || me.IsPolice);
+
+    /// <summary>
+    /// Staff may arrest anyone (themselves too, for testing); the military police anyone but themselves.
+    /// </summary>
+    static bool CanArrest( Soldier me, Soldier target )
+        => CanPolice( me ) && (me.IsStaffEventMaster || target != me);
+
+    static string StateText( Soldier target, bool dead )
+    {
+        if ( dead ) return "погиб";
+        if ( target.IsArrested ) return "под арестом";
+        if ( target.IsCuffed ) return "задержан";
+        if ( target.IsWanted ) return "в розыске (сбежал)";
+        return "в строю";
+    }
+
+    static string ArrestHint( Soldier me, Soldier target )
+    {
+        var limit = me.IsStaffEventMaster
+            ? "срок без ограничений"
+            : $"до {WeaponCatalog.Combat.PoliceMaxArrestSeconds} с, только задержанного в наручниках";
+        return target.IsCuffed ? $"В наручниках · {limit}" : $"Срок в секундах · {limit}";
+    }
+
+    void Arrest( Soldier target )
+    {
+        if ( !int.TryParse( _arrestSeconds?.Trim(), out var seconds ) || seconds <= 0 )
+        {
+            Notify.Local( "Укажите срок ареста в секундах" );
+            return;
+        }
+
+        AdminCommands.RequestArrest( target.CharacterNumber, seconds, _arrestReason );
+    }
+
+    static string ArrestTime( int seconds ) => seconds >= 3600
+        ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}"
+        : $"{seconds / 60}:{seconds % 60:00}";
+
     static bool CanCommand( Soldier me, Soldier target )
     {
         if ( !me.IsValid() || !target.IsValid() ) return false;
@@ -393,6 +476,7 @@
         _confirm = null;
         _section = null;
         _awardReason = "";
+        _arrestReason = "";
         StateHasChanged();
     }
 
@@ -440,6 +524,9 @@
             hash.Add( s.Kills );
             hash.Add( s.Deaths );
             hash.Add( s.AwardIds );
+            hash.Add( s.IsCuffed );
+            hash.Add( s.IsWanted );
+            hash.Add( s.ArrestSecondsLeft );
             hash.Add( s.GetComponent<SoldierHealth>()?.IsDead );
 
             var connection = s.OwnerConnection;

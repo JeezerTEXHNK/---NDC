@@ -15,7 +15,7 @@
         <div class="window">
             <div class="header">
                 <div class="title"><i>inventory_2</i>@armory.Title</div>
-                <div class="who">@soldier.NumberText @soldier.Nick — @soldier.DisplayTitle</div>
+                <div class="who">@($"{soldier.NumberText} {soldier.Nick} — {soldier.DisplayTitle}")</div>
             </div>
 
             @if ( unitError is not null )
@@ -117,6 +117,7 @@
         var soldier = Soldier.Local;
         if ( !armory.IsValid() || !soldier.IsValid()
              || soldier.GetComponent<SoldierHealth>() is { IsDead: true }
+             || soldier.IsRestrained
              || soldier.WorldPosition.Distance( armory.WorldPosition ) > Armory.MaxUseDistance )
         {
             GameMenus.CloseArmory();

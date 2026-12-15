@@ -42,6 +42,16 @@ public static class Notify
 		}
 	}
 
+	/// <summary>
+	/// Shows a message on this machine only (client-side hints).
+	/// </summary>
+	public static void Local( string text )
+	{
+		if ( string.IsNullOrEmpty( text ) ) return;
+		_entries.Add( new Entry( text, 0 ) );
+		Version++;
+	}
+
 	[Rpc.Broadcast( NetFlags.HostOnly )]
 	static void Receive( string text )
 	{

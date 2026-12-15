@@ -85,6 +85,7 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 		Log.Info( $"[MilitaryRP] {victim} погиб. {DeathText}" );
 
 		Progression.OnDeath( victim, killer );
+		victim.IsCuffed = false;
 
 		Loadout.StripAll( victim );
 		GameObject.Tags.Add( DeadTag );
@@ -163,7 +164,8 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 		if ( controller.Renderer.IsValid() )
 			controller.Renderer.GameObject.Enabled = true;
 
-		if ( !IsProxy )
+		// Bots are owned by the host but never take its input.
+		if ( !IsProxy && Soldier is not { IsBot: true } )
 			controller.UseInputControls = true;
 	}
 
@@ -184,6 +186,14 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 	protected override void OnUpdate()
 	{
 		if ( IsProxy || !IsDead ) return;
+
+		// Bots get back up by themselves.
+		if ( Soldier is { IsBot: true } )
+		{
+			if ( Networking.IsHost && _sinceDeathHost >= WeaponCatalog.Combat.RespawnDelay )
+				GameManager.Instance?.Respawn( Soldier );
+			return;
+		}
 
 		if ( _respawnAvailable.Relative <= 0 && (Input.Pressed( "attack1" ) || Input.Pressed( "jump" )) )
 			RequestRespawn();

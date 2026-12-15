@@ -3,7 +3,10 @@
     "MaxHealth": 100,
     "RespawnDelay": 5,
     "HeadshotMultiplier": 2.0,
-    "FriendlyFire": true
+    "FriendlyFire": true,
+    "PoliceUnits": [ "military_police" ],
+    "PoliceMaxArrestSeconds": 3600,
+    "CuffedSpeed": 70
   },
   "Weapons": [
     {
@@ -126,6 +129,54 @@
       "AttackSound": "sounds/weapons/mrp_heavy_shoot.sound",
       "Units": [ "recon41", "sof_shadow" ],
       "MinRank": "corporal"
+    },
+    {
+      "Id": "ifak",
+      "Name": "ИПП",
+      "Kind": "medkit",
+      "Slot": 4,
+      "HoldType": "item",
+      "ClipSize": 1,
+      "Amount": 25,
+      "Delay": 1.5,
+      "UseRange": 100,
+      "Units": [ "training_center", "recon41", "assault104", "motor501", "vehicle_regiment", "military_police", "medical", "hq", "sof_shadow", "opfor" ],
+      "SpawnWith": true
+    },
+    {
+      "Id": "medkit",
+      "Name": "Аптечка медика",
+      "Kind": "medkit",
+      "Slot": 4,
+      "HoldType": "item",
+      "ClipSize": 8,
+      "Amount": 50,
+      "Delay": 1.5,
+      "UseRange": 120,
+      "Units": [ "medical", "opfor" ]
+    },
+    {
+      "Id": "ammo_pack",
+      "Name": "Подсумок с патронами",
+      "Kind": "ammo_pack",
+      "Slot": 5,
+      "HoldType": "item",
+      "ClipSize": 3,
+      "Delay": 2,
+      "UseRange": 120,
+      "Units": [ "motor501", "assault104", "recon41" ],
+      "MinRank": "junior_sergeant"
+    },
+    {
+      "Id": "handcuffs",
+      "Name": "Наручники",
+      "Kind": "handcuffs",
+      "Slot": 6,
+      "HoldType": "item",
+      "ClipSize": 0,
+      "Delay": 1,
+      "UseRange": 100,
+      "Units": [ "military_police", "hq" ]
     }
   ]
 }

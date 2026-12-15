@@ -28,6 +28,39 @@ public sealed class Soldier : Component
 	/// </summary>
 	[Sync( SyncFlags.FromHost )] public string AwardIds { get; set; }
 
+	/// <summary>
+	/// In handcuffs: can't shoot, use equipment or take weapons, walks slowly.
+	/// </summary>
+	[Sync( SyncFlags.FromHost )] public bool IsCuffed { get; set; }
+
+	/// <summary>
+	/// Seconds left in the detention cell, 0 = free.
+	/// </summary>
+	[Sync( SyncFlags.FromHost )] public int ArrestSecondsLeft { get; set; }
+	[Sync( SyncFlags.FromHost )] public string ArrestReason { get; set; }
+
+	public bool IsArrested => ArrestSecondsLeft > 0;
+
+	/// <summary>
+	/// Escaped from the detention cell. Cleared by the next arrest.
+	/// </summary>
+	[Sync( SyncFlags.FromHost )] public bool IsWanted { get; set; }
+
+	/// <summary>
+	/// A test bot spawned with mrp_bot: no connection, no input, never saved.
+	/// </summary>
+	[Sync( SyncFlags.FromHost )] public bool IsBot { get; set; }
+
+	/// <summary>
+	/// Cuffed or arrested: no weapons, no armory.
+	/// </summary>
+	public bool IsRestrained => IsCuffed || IsArrested;
+
+	/// <summary>
+	/// Military police: may send a cuffed soldier to the detention cell.
+	/// </summary>
+	public bool IsPolice => WeaponCatalog.Combat.PoliceUnits?.Contains( UnitId ) ?? false;
+
 	public IEnumerable<AwardDefinition> Awards => (AwardIds ?? "")
 		.Split( ',', StringSplitOptions.RemoveEmptyEntries )
 		.Select( ProgressionCatalog.GetAward )
