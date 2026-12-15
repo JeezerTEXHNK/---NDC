@@ -18,7 +18,12 @@ public static class GameMenus
 	/// </summary>
 	public static Guid? ArmoryId { get; private set; }
 
-	public static bool AnyOpen => ScoreboardOpen || ArmoryId.HasValue;
+	/// <summary>
+	/// Radial menu (Q).
+	/// </summary>
+	public static bool RadialOpen { get; private set; }
+
+	public static bool AnyOpen => ScoreboardOpen || ArmoryId.HasValue || RadialOpen;
 
 	public static void ToggleScoreboard()
 	{
@@ -29,12 +34,39 @@ public static class GameMenus
 		}
 
 		ArmoryId = null;
+		RadialOpen = false;
 		ScoreboardOpen = true;
 	}
+
+	/// <summary>
+	/// Open the scoreboard on someone's card (he showed us his military ID).
+	/// </summary>
+	public static void ShowCard( int number )
+	{
+		ArmoryId = null;
+		RadialOpen = false;
+		ScoreboardOpen = true;
+		SelectedNumber = number;
+	}
+
+	public static void ToggleRadial()
+	{
+		if ( RadialOpen )
+		{
+			RadialOpen = false;
+			return;
+		}
+
+		CloseAll();
+		RadialOpen = true;
+	}
+
+	public static void CloseRadial() => RadialOpen = false;
 
 	public static void OpenArmory( Guid armoryId )
 	{
 		ScoreboardOpen = false;
+		RadialOpen = false;
 		ArmoryId = armoryId;
 	}
 
@@ -43,6 +75,7 @@ public static class GameMenus
 	public static void CloseAll()
 	{
 		ScoreboardOpen = false;
+		RadialOpen = false;
 		ArmoryId = null;
 	}
 }
