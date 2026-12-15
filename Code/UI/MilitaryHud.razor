@@ -104,6 +104,13 @@
                 <div class="status-title">ВЫ В НАРУЧНИКАХ</div>
             </div>
         }
+        else if ( soldier.IsWanted )
+        {
+            <div class="status cuffed">
+                <div class="status-title">ВЫ В РОЗЫСКЕ</div>
+                <div class="status-text">Сбежали из изолятора</div>
+            </div>
+        }
 
         @if ( Spectator.Target is { } watched )
         {
@@ -217,6 +224,7 @@
         hash.Add( soldier.CharacterXp );
         hash.Add( soldier.Credits );
         hash.Add( soldier.IsCuffed );
+        hash.Add( soldier.IsWanted );
         hash.Add( soldier.ArrestSecondsLeft );
         hash.Add( soldier.ArrestReason );
         hash.Add( Spectator.Number );

@@ -7,6 +7,7 @@ namespace MilitaryRP;
 /// he can't shoot, take weapons or use equipment, and walks slowly. The military police then send a
 /// cuffed soldier to the detention cell for a limited time; administration can arrest anyone.
 /// An arrest is kept in the player's record, so leaving the server doesn't end it.
+/// Getting out of the cell is an escape: the arrest ends and the soldier is wanted until arrested again.
 /// </summary>
 public static class Police
 {
@@ -122,6 +123,8 @@ public static class Police
 		if ( record is null || record.ArrestSecondsLeft <= 0 || jail is null ) return;
 
 		target.IsCuffed = false;
+		target.IsWanted = false;
+		_seenInside.Remove( target );
 		target.ArrestReason = record.ArrestReason;
 		target.ArrestSecondsLeft = (int)MathF.Ceiling( record.ArrestSecondsLeft );
 
@@ -147,6 +150,7 @@ public static class Police
 		target.ArrestSecondsLeft = 0;
 		target.ArrestReason = null;
 		target.IsCuffed = false;
+		target.IsWanted = false;
 
 		GameManager.Instance?.Respawn( target );
 		GameManager.Instance?.SaveSoldier( target );
@@ -156,14 +160,24 @@ public static class Police
 	}
 
 	/// <summary>
-	/// Called every fixed update on the host: counts down arrests and returns escapees.
+	/// Arrested soldiers who have already been seen inside the cell. Only they can escape: right after an
+	/// arrest (or a reconnect) the soldier is still on his way in, because the owner moves his own player.
+	/// </summary>
+	static readonly HashSet<Soldier> _seenInside = new();
+
+	/// <summary>
+	/// Called every fixed update on the host: counts down arrests and notices escapes.
 	/// </summary>
 	public static void Tick()
 	{
 		if ( !Networking.IsHost ) return;
 
 		var checkEscape = _sinceEscapeCheck > 1f;
-		if ( checkEscape ) _sinceEscapeCheck = 0;
+		if ( checkEscape )
+		{
+			_sinceEscapeCheck = 0;
+			_seenInside.RemoveWhere( x => !x.IsValid() || x.Record is not { ArrestSecondsLeft: > 0 } );
+		}
 
 		var jail = Jail.Find();
 
@@ -182,12 +196,39 @@ public static class Police
 			var shown = (int)MathF.Ceiling( record.ArrestSecondsLeft );
 			if ( soldier.ArrestSecondsLeft != shown ) soldier.ArrestSecondsLeft = shown;
 
-			if ( checkEscape && jail is not null && !jail.Contains( soldier.WorldPosition )
-				&& soldier.GetComponent<SoldierHealth>() is not { IsDead: true } )
-			{
-				var point = jail.RandomPoint();
-				soldier.TeleportTo( point.Position, point.Rotation );
-			}
+			if ( !checkEscape || jail is null || soldier.GetComponent<SoldierHealth>() is { IsDead: true } ) continue;
+
+			if ( jail.Contains( soldier.WorldPosition ) )
+				_seenInside.Add( soldier );
+			else if ( _seenInside.Contains( soldier ) )
+				Escape( soldier );
+		}
+	}
+
+	/// <summary>
+	/// The soldier got out of the cell: the arrest is over and he is wanted until caught again.
+	/// </summary>
+	static void Escape( Soldier soldier )
+	{
+		var record = soldier.Record;
+		_seenInside.Remove( soldier );
+
+		record.ArrestSecondsLeft = 0;
+		record.ArrestReason = null;
+		soldier.ArrestSecondsLeft = 0;
+		soldier.ArrestReason = null;
+		soldier.IsWanted = true;
+
+		GameManager.Instance?.SaveSoldier( soldier );
+
+		Notify.Send( soldier.OwnerConnection, "Вы сбежали из изолятора! Вы в розыске" );
+		Log.Info( $"[MilitaryRP] {soldier} сбежал из изолятора" );
+
+		// Tell everyone who can catch him: military police and staff.
+		foreach ( var other in Soldier.All )
+		{
+			if ( other == soldier || !(other.IsPolice || other.IsStaffEventMaster) ) continue;
+			Notify.Send( other.OwnerConnection, $"Побег из изолятора: {soldier.NumberText} {soldier.Nick}" );
 		}
 	}
 }

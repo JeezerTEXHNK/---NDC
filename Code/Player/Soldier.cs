@@ -42,6 +42,16 @@ public sealed class Soldier : Component
 	public bool IsArrested => ArrestSecondsLeft > 0;
 
 	/// <summary>
+	/// Escaped from the detention cell. Cleared by the next arrest.
+	/// </summary>
+	[Sync( SyncFlags.FromHost )] public bool IsWanted { get; set; }
+
+	/// <summary>
+	/// A test bot spawned with mrp_bot: no connection, no input, never saved.
+	/// </summary>
+	[Sync( SyncFlags.FromHost )] public bool IsBot { get; set; }
+
+	/// <summary>
 	/// Cuffed or arrested: no weapons, no armory.
 	/// </summary>
 	public bool IsRestrained => IsCuffed || IsArrested;

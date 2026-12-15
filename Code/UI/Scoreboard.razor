@@ -44,12 +44,20 @@
                                     {
                                         <i class="skull">close</i>
                                     }
+                                    @if ( s.IsArrested || s.IsCuffed )
+                                    {
+                                        <i class="skull">lock</i>
+                                    }
+                                    @if ( s.IsWanted )
+                                    {
+                                        <i class="skull">directions_run</i>
+                                    }
                                     @if ( connection is not null && Sandbox.Platform.VoiceChat.IsMuted( connection ) )
                                     {
                                         <i class="muted">volume_off</i>
                                     }
                                 </span>
-                                <span class="ping">@PingText( connection )</span>
+                                <span class="ping">@(s.IsBot ? "бот" : PingText( connection ))</span>
                             </div>
                         }
                     }
@@ -90,7 +98,7 @@
                                 <div class="field"><span class="label">Деньги</span><span class="value money">@ProgressionCatalog.FormatMoney( target.Credits )</span></div>
                             }
                             <div class="field"><span class="label">В строю</span><span class="value">@PlaytimeText( target.PlaytimeSeconds )</span></div>
-                            <div class="field"><span class="label">Состояние</span><span class="value @(targetDead ? "bad" : "good")">@(targetDead ? "погиб" : "в строю")</span></div>
+                            <div class="field"><span class="label">Состояние</span><span class="value @(targetDead || target.IsWanted || target.IsRestrained ? "bad" : "good")">@StateText( target, targetDead )</span></div>
                         </div>
 
                         <div class="section-title">Награды</div>
@@ -362,6 +370,15 @@
     static bool CanArrest( Soldier me, Soldier target )
         => CanPolice( me ) && (me.IsStaffEventMaster || target != me);
 
+    static string StateText( Soldier target, bool dead )
+    {
+        if ( dead ) return "погиб";
+        if ( target.IsArrested ) return "под арестом";
+        if ( target.IsCuffed ) return "задержан";
+        if ( target.IsWanted ) return "в розыске (сбежал)";
+        return "в строю";
+    }
+
     static string ArrestHint( Soldier me, Soldier target )
     {
         var limit = me.IsStaffEventMaster
@@ -508,6 +525,7 @@
             hash.Add( s.Deaths );
             hash.Add( s.AwardIds );
             hash.Add( s.IsCuffed );
+            hash.Add( s.IsWanted );
             hash.Add( s.ArrestSecondsLeft );
             hash.Add( s.GetComponent<SoldierHealth>()?.IsDead );
 

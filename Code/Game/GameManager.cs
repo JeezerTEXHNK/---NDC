@@ -314,6 +314,85 @@ public sealed class GameManager : Component, Component.INetworkListener
 		}
 	}
 
+	readonly List<Soldier> _bots = new();
+	int _botCounter;
+
+	public IReadOnlyList<Soldier> Bots => _bots;
+
+	/// <summary>
+	/// Host only. A test soldier without a player behind it: stands still, can be shot, healed,
+	/// cuffed and arrested. Numbers start at 9001; bots are never saved.
+	/// </summary>
+	public Soldier SpawnBot( string unitId )
+	{
+		if ( !Networking.IsHost ) return null;
+
+		var unit = UnitCatalog.GetUnit( unitId ) ?? UnitCatalog.GetUnit( "motor501" ) ?? UnitCatalog.DefaultUnit;
+		_botCounter++;
+
+		var record = new PlayerRecord
+		{
+			SteamId = 0, // 0 = the store never saves it
+			CharacterNumber = 9000 + _botCounter,
+			Nick = $"Бот {_botCounter}",
+			UnitId = unit?.Id,
+			RankId = UnitCatalog.GetStartRank( unit )?.Id,
+			FirstJoinUtc = DateTime.UtcNow,
+		};
+		FixRecord( record );
+
+		var spawn = PickSpawn();
+		var name = $"Bot - {record.Nick}";
+		var player = PlayerPrefab.IsValid() ? PlayerPrefab.Clone( spawn, name: name ) : CreateDefaultPlayer( spawn, name );
+
+		// The host owns the bot, so its controller must not read the host's keyboard, mouse or camera.
+		var controller = player.GetComponent<PlayerController>();
+		if ( controller.IsValid() )
+		{
+			controller.UseInputControls = false;
+			controller.UseLookControls = false;
+			controller.UseCameraControls = false;
+		}
+
+		var soldier = player.GetOrAddComponent<Soldier>();
+		soldier.IsBot = true;
+
+		// Nor may its weapons: the inventory would feed them the host's mouse buttons.
+		player.GetOrAddComponent<BaseInventoryComponent>().ManualPumping = true;
+		player.GetOrAddComponent<SoldierHealth>();
+		player.GetOrAddComponent<SoldierControls>();
+		soldier.ApplyRecord( record );
+
+		player.NetworkSpawn();
+
+		player.GetComponent<SoldierHealth>().Revive();
+		Loadout.GiveSpawnLoadout( soldier );
+
+		_bots.Add( soldier );
+		return soldier;
+	}
+
+	public void RemoveBot( Soldier bot )
+	{
+		if ( !Networking.IsHost || !bot.IsValid() || !bot.IsBot ) return;
+
+		_bots.Remove( bot );
+		bot.GameObject.Destroy();
+	}
+
+	public int RemoveAllBots()
+	{
+		var count = 0;
+		foreach ( var bot in _bots.ToArray() )
+		{
+			if ( bot.IsValid() ) count++;
+			RemoveBot( bot );
+		}
+
+		_bots.Clear();
+		return count;
+	}
+
 	/// <summary>
 	/// Host only. Brings a soldier (dead or alive) back at a spawn point with full health and his spawn weapons.
 	/// </summary>

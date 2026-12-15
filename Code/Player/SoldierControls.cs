@@ -14,6 +14,9 @@ public sealed class SoldierControls : Component
 	{
 		if ( IsProxy ) return;
 
+		// A bot lives on the host's machine; the keys belong to the host's own soldier.
+		if ( GetComponent<Soldier>() is { IsBot: true } ) return;
+
 		var dead = GetComponent<SoldierHealth>() is { IsDead: true };
 		var soldier = GetComponent<Soldier>();
 
