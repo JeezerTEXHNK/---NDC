@@ -51,6 +51,7 @@ public sealed class GameManager : Component, Component.INetworkListener
 	protected override void OnAwake()
 	{
 		Instance = this;
+		GameMenus.CloseAll();
 		UnitCatalog.Load();
 		WeaponCatalog.Load();
 	}
@@ -97,6 +98,21 @@ public sealed class GameManager : Component, Component.INetworkListener
 		Store = new LocalPlayerStore();
 		AdminSystem.Load();
 		_sinceAutoSave = 0;
+	}
+
+	/// <summary>
+	/// Called on the host when someone tries to connect. Banned players are turned away here.
+	/// </summary>
+	bool INetworkListener.AcceptConnection( Connection channel, ref string reason )
+	{
+		if ( channel.IsHost ) return true;
+
+		var ban = BanList.Check( channel.SteamId.Value );
+		if ( ban is null ) return true;
+
+		Log.Info( $"[MilitaryRP] {channel.DisplayName} ({channel.SteamId}) refused: banned" );
+		reason = ban;
+		return false;
 	}
 
 	/// <summary>
@@ -211,6 +227,9 @@ public sealed class GameManager : Component, Component.INetworkListener
 
 		player.NetworkSpawn( channel );
 
+		// Needs the owner, which only exists after NetworkSpawn.
+		soldier.StaffGroup = AdminSystem.GetGroup( channel ) ?? "";
+
 		// Weapons are network objects of their own, parented to the player: only after the player exists on the network.
 		player.GetComponent<SoldierHealth>().Revive();
 		Loadout.GiveSpawnLoadout( soldier );
@@ -274,6 +293,7 @@ public sealed class GameManager : Component, Component.INetworkListener
 		}
 
 		Store.Save( record );
+		soldier.PlaytimeSeconds = record.PlaytimeSeconds;
 	}
 
 	public void SaveAll()

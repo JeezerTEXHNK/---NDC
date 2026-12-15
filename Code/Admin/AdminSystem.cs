@@ -86,6 +86,30 @@ public static class AdminSystem
 	}
 
 	/// <summary>
+	/// 3 superadmin, 2 admin, 1 eventmaster, 0 player.
+	/// </summary>
+	public static int Level( Connection connection ) => GetGroup( connection ) switch
+	{
+		Groups.SuperAdmin => 3,
+		Groups.Admin => 2,
+		Groups.EventMaster => 1,
+		_ => 0
+	};
+
+	/// <summary>
+	/// May <paramref name="caller"/> use punishments (kick, ban, slay, strip) on <paramref name="target"/>?
+	/// Staff can't be punished by staff of the same or a lower group; superadmins can do anything.
+	/// </summary>
+	public static bool Outranks( Connection caller, Connection target )
+	{
+		if ( caller is null ) return false;
+		if ( target is null || target == caller ) return true;
+
+		var callerLevel = Level( caller );
+		return callerLevel == 3 || callerLevel > Level( target );
+	}
+
+	/// <summary>
 	/// Can <paramref name="caller"/> put <paramref name="target"/> into this unit / rank / service?
 	/// Returns null when allowed, otherwise the reason (shown to the caller).
 	/// </summary>

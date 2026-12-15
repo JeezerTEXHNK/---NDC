@@ -22,6 +22,9 @@ public sealed class SoldierControls : Component
 
 		if ( dead ) return;
 
+		// Typing digits or scrolling a list in a menu shouldn't switch weapons.
+		if ( GameMenus.AnyOpen ) return;
+
 		for ( int i = 0; i < SlotActions.Length; i++ )
 		{
 			if ( !Input.Pressed( SlotActions[i] ) ) continue;

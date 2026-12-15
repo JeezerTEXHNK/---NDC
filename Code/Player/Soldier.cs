@@ -19,6 +19,28 @@ public sealed class Soldier : Component
 	[Sync( SyncFlags.FromHost )] public int UnitLevel { get; set; }
 
 	/// <summary>
+	/// superadmin / admin / eventmaster, or empty. Lets the UI decide which buttons to show;
+	/// the host checks permissions again on every action.
+	/// </summary>
+	[Sync( SyncFlags.FromHost )] public string StaffGroup { get; set; }
+
+	/// <summary>
+	/// Seconds played in total, as of the last save. Shown in the military ID.
+	/// </summary>
+	[Sync( SyncFlags.FromHost )] public double PlaytimeSeconds { get; set; }
+
+	public bool IsStaffAdmin => StaffGroup is AdminSystem.Groups.SuperAdmin or AdminSystem.Groups.Admin;
+	public bool IsStaffEventMaster => IsStaffAdmin || StaffGroup == AdminSystem.Groups.EventMaster;
+
+	public string StaffTitle => StaffGroup switch
+	{
+		AdminSystem.Groups.SuperAdmin => "Главный администратор",
+		AdminSystem.Groups.Admin => "Администратор",
+		AdminSystem.Groups.EventMaster => "Ивент-мастер",
+		_ => null
+	};
+
+	/// <summary>
 	/// The persisted record. Only set on the host.
 	/// </summary>
 	public PlayerRecord Record { get; private set; }
@@ -70,6 +92,8 @@ public sealed class Soldier : Component
 		Duty = record.Duty;
 		CharacterLevel = record.CharacterLevel;
 		UnitLevel = record.GetUnitProgress( record.UnitId )?.Level ?? 1;
+		PlaytimeSeconds = record.PlaytimeSeconds;
+		StaffGroup = AdminSystem.GetGroup( OwnerConnection ) ?? "";
 	}
 
 	/// <summary>

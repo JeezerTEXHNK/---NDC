@@ -1,0 +1,141 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace MilitaryRP
+
+<root class="@(IsOpen ? "open" : "")">
+    @if ( IsOpen )
+    {
+        var armory = Armory.Find( GameMenus.ArmoryId.Value );
+        var soldier = Soldier.Local;
+        var owned = Loadout.Weapons( soldier ).Select( x => x.WeaponId ).ToHashSet();
+        var unitError = armory.CheckUnit( soldier );
+        var id = armory.GameObject.Id;
+
+        <div class="window">
+            <div class="header">
+                <div class="title"><i>inventory_2</i>@armory.Title</div>
+                <div class="who">@soldier.NumberText @soldier.Nick — @soldier.DisplayTitle</div>
+            </div>
+
+            @if ( unitError is not null )
+            {
+                <div class="locked-all">@unitError</div>
+            }
+            else
+            {
+                <div class="weapons">
+                    @foreach ( var def in armory.Offered )
+                    {
+                        var access = WeaponCatalog.CheckAccess( soldier, def );
+                        var has = owned.Contains( def.Id );
+                        var weaponId = def.Id;
+
+                        <div class="weapon @(access is not null ? "locked" : "") @(has ? "owned" : "")">
+                            <div class="slot">@def.Slot</div>
+                            <div class="info">
+                                <div class="name">@def.Name</div>
+                                <div class="stats">@Stats( def )</div>
+                                @if ( access is not null )
+                                {
+                                    <div class="reason">@(access + RequirementText( def ))</div>
+                                }
+                            </div>
+                            <div class="buttons">
+                                @if ( access is null )
+                                {
+                                    <div class="btn" onclick=@(() => Armory.RequestTake( id, weaponId ))>@(has ? "Пополнить" : "Взять")</div>
+                                }
+                                @if ( has )
+                                {
+                                    <div class="btn secondary" onclick=@(() => Armory.RequestHandIn( id, weaponId ))>Сдать</div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="footer">
+                @if ( unitError is null )
+                {
+                    <div class="btn" onclick=@(() => Armory.RequestTakeAll( id ))><i>done_all</i>Взять всё доступное</div>
+                    <div class="btn secondary" onclick=@(() => Armory.RequestHandIn( id, "" ))><i>assignment_return</i>Сдать всё</div>
+                }
+                <div class="spacer"></div>
+                <div class="btn secondary" onclick=@Close><i>close</i>Закрыть (E / Esc)</div>
+            </div>
+        </div>
+    }
+</root>
+
+@code
+{
+    /// <summary>
+    /// Open, and the armory and our soldier still exist.
+    /// </summary>
+    bool IsOpen
+    {
+        get
+        {
+            if ( GameMenus.ArmoryId is not { } id ) return false;
+            return Armory.Find( id ).IsValid() && Soldier.Local.IsValid();
+        }
+    }
+
+    static string Stats( WeaponDefinition def )
+    {
+        var damage = def.Pellets > 1 ? $"{def.Damage:0}×{def.Pellets}" : $"{def.Damage:0}";
+        var mode = def.Automatic ? "автомат." : "одиночн.";
+        return $"урон {damage} · магазин {def.ClipSize} · запас {def.ReserveAmmo} · {mode}";
+    }
+
+    /// <summary>
+    /// " (от звания Ефрейтор)" so the player knows what he needs.
+    /// </summary>
+    static string RequirementText( WeaponDefinition def )
+    {
+        if ( string.IsNullOrEmpty( def.MinRank ) ) return "";
+
+        var soldier = Soldier.Local;
+        var rank = UnitCatalog.GetRank( soldier?.Unit, def.MinRank );
+        return rank is null ? "" : $" (от звания «{rank.Name}»)";
+    }
+
+    void Close()
+    {
+        GameMenus.CloseArmory();
+        StateHasChanged();
+    }
+
+    protected override void OnUpdate()
+    {
+        if ( GameMenus.ArmoryId is not { } id ) return;
+
+        // Walked away, died, or the armory is gone: close the menu.
+        var armory = Armory.Find( id );
+        var soldier = Soldier.Local;
+        if ( !armory.IsValid() || !soldier.IsValid()
+             || soldier.GetComponent<SoldierHealth>() is { IsDead: true }
+             || soldier.WorldPosition.Distance( armory.WorldPosition ) > Armory.MaxUseDistance )
+        {
+            GameMenus.CloseArmory();
+        }
+    }
+
+    protected override int BuildHash()
+    {
+        var hash = new HashCode();
+        hash.Add( GameMenus.ArmoryId );
+        if ( !IsOpen ) return hash.ToHashCode();
+
+        var soldier = Soldier.Local;
+        hash.Add( soldier.UnitId );
+        hash.Add( soldier.RankId );
+
+        foreach ( var weapon in Loadout.Weapons( soldier ) )
+            hash.Add( weapon.WeaponId );
+
+        return hash.ToHashCode();
+    }
+}
