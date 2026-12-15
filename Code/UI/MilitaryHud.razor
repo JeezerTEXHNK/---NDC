@@ -22,6 +22,16 @@
             <div class="number">@soldier.NumberText</div>
             <div class="nick">@soldier.Nick</div>
             <div class="unit">@soldier.DisplayTitle</div>
+            @if ( !string.IsNullOrWhiteSpace( soldier.Duty ) )
+            {
+                <div class="duty">@soldier.Duty</div>
+            }
+            <div class="progress">
+                <span class="level">Ур. @soldier.CharacterLevel</span>
+                <div class="xp-bar"><div class="xp-fill" style="width: @(XpPercent( soldier ))%;"></div></div>
+                <span class="xp-text">@XpText( soldier )</span>
+            </div>
+            <div class="money">@ProgressionCatalog.FormatMoney( soldier.Credits )</div>
         </div>
 
         @if ( health.IsValid() && !dead )
@@ -111,6 +121,19 @@
         return $"{dir}  {heading:000}°";
     }
 
+    static float XpPercent( Soldier soldier )
+    {
+        if ( soldier.CharacterLevel >= ProgressionCatalog.Config.MaxCharacterLevel ) return 100f;
+        var need = ProgressionCatalog.XpToNext( soldier.CharacterLevel );
+        return Math.Clamp( soldier.CharacterXp * 100f / need, 0f, 100f );
+    }
+
+    static string XpText( Soldier soldier )
+    {
+        if ( soldier.CharacterLevel >= ProgressionCatalog.Config.MaxCharacterLevel ) return "макс.";
+        return $"{soldier.CharacterXp} / {ProgressionCatalog.XpToNext( soldier.CharacterLevel )}";
+    }
+
     static float HealthPercent( SoldierHealth health )
     {
         if ( health.MaxHealth <= 0 ) return 0;
@@ -144,6 +167,10 @@
         hash.Add( soldier.NumberText );
         hash.Add( soldier.Nick );
         hash.Add( soldier.DisplayTitle );
+        hash.Add( soldier.Duty );
+        hash.Add( soldier.CharacterLevel );
+        hash.Add( soldier.CharacterXp );
+        hash.Add( soldier.Credits );
 
         var health = soldier.GetComponent<SoldierHealth>();
         if ( health.IsValid() )

@@ -1,0 +1,30 @@
+{
+  "CurrencySign": "₽",
+
+  "MaxCharacterLevel": 100,
+  "MaxUnitLevel": 50,
+  "XpBase": 100,
+  "XpGrowth": 1.12,
+
+  "ServiceIntervalMinutes": 5,
+  "ServiceXp": 20,
+
+  "SalaryIntervalMinutes": 15,
+  "SalaryBase": 50,
+  "SalaryPerRank": 10,
+  "SalaryOfficerBonus": 50,
+
+  "KillXp": 30,
+  "KillMoney": 10,
+  "LevelUpMoney": 100,
+
+  "Awards": [
+    { "Id": "excellent_training", "Name": "Отличник боевой подготовки", "Description": "Нагрудный знак за высокие результаты на учениях", "Icon": "verified", "Color": "#6fa8dc", "Xp": 100, "Money": 200, "OfficersCanGive": true },
+    { "Id": "service_3", "Name": "За отличие в службе III степени", "Description": "За образцовое исполнение обязанностей", "Icon": "military_tech", "Color": "#b0b0b0", "Xp": 150, "Money": 300, "OfficersCanGive": true },
+    { "Id": "service_2", "Name": "За отличие в службе II степени", "Description": "За многолетнее образцовое исполнение обязанностей", "Icon": "military_tech", "Color": "#c9a227", "Xp": 300, "Money": 600 },
+    { "Id": "service_1", "Name": "За отличие в службе I степени", "Description": "За выдающуюся службу", "Icon": "military_tech", "Color": "#e0c060", "Xp": 500, "Money": 1000 },
+    { "Id": "combat_merit", "Name": "За боевые заслуги", "Description": "За умелые действия в бою", "Icon": "workspace_premium", "Color": "#9fbf5a", "Xp": 400, "Money": 800 },
+    { "Id": "courage", "Name": "За отвагу", "Description": "За мужество при выполнении боевой задачи", "Icon": "workspace_premium", "Color": "#d9534f", "Xp": 600, "Money": 1200 },
+    { "Id": "order_glory", "Name": "Орден «Боевая слава»", "Description": "Высшая награда за подвиг", "Icon": "star", "Color": "#ffcf40", "Xp": 1500, "Money": 3000 }
+  ]
+}

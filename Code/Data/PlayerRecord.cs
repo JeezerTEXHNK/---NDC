@@ -34,7 +34,21 @@ public sealed class PlayerRecord
 	/// </summary>
 	public Dictionary<string, UnitProgress> UnitStats { get; set; } = new();
 
+	/// <summary>
+	/// Money (the currency sign comes from progression.json).
+	/// </summary>
 	public long Credits { get; set; }
+
+	/// <summary>
+	/// Kills of the other side (OPFOR vs army) and all deaths.
+	/// </summary>
+	public int Kills { get; set; }
+	public int Deaths { get; set; }
+
+	/// <summary>
+	/// Medals and orders, in the order they were given.
+	/// </summary>
+	public List<AwardRecord> Awards { get; set; } = new();
 
 	public DateTime FirstJoinUtc { get; set; }
 	public DateTime LastSeenUtc { get; set; }
@@ -59,4 +73,12 @@ public sealed class UnitProgress
 {
 	public int Level { get; set; } = 1;
 	public long Xp { get; set; }
+}
+
+public sealed class AwardRecord
+{
+	public string Id { get; set; }
+	public string Reason { get; set; }
+	public string GivenBy { get; set; }
+	public DateTime GivenUtc { get; set; }
 }

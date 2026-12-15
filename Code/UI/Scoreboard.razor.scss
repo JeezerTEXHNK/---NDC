@@ -242,3 +242,43 @@ i
 	opacity: 0.6;
 	border-top: 1px solid rgba( 255, 255, 255, 0.08 );
 }
+
+.muted-line
+{
+	flex-shrink: 0;
+	font-size: 13px;
+	opacity: 0.5;
+}
+
+.awards
+{
+	flex-shrink: 0;
+	flex-direction: column;
+
+	.award
+	{
+		align-items: center;
+		padding: 3px 0;
+		font-size: 14px;
+
+		i { font-size: 20px; margin-right: 8px; }
+		.award-name { flex-grow: 1; }
+
+		.revoke
+		{
+			font-size: 16px;
+			margin: 0 0 0 6px;
+			opacity: 0.4;
+			cursor: pointer;
+			&:hover { opacity: 1; color: $danger; }
+		}
+	}
+}
+
+.fields .money { color: #d8c27a; }
+
+.btn.current
+{
+	border-color: $accent;
+	background-color: rgba( 183, 194, 106, 0.25 );
+}

@@ -17,6 +17,40 @@ public sealed class Soldier : Component
 	[Sync( SyncFlags.FromHost )] public string Duty { get; set; }
 	[Sync( SyncFlags.FromHost )] public int CharacterLevel { get; set; }
 	[Sync( SyncFlags.FromHost )] public int UnitLevel { get; set; }
+	[Sync( SyncFlags.FromHost )] public long CharacterXp { get; set; }
+	[Sync( SyncFlags.FromHost )] public long UnitXp { get; set; }
+	[Sync( SyncFlags.FromHost )] public long Credits { get; set; }
+	[Sync( SyncFlags.FromHost )] public int Kills { get; set; }
+	[Sync( SyncFlags.FromHost )] public int Deaths { get; set; }
+
+	/// <summary>
+	/// Award ids, comma separated, oldest first.
+	/// </summary>
+	[Sync( SyncFlags.FromHost )] public string AwardIds { get; set; }
+
+	public IEnumerable<AwardDefinition> Awards => (AwardIds ?? "")
+		.Split( ',', StringSplitOptions.RemoveEmptyEntries )
+		.Select( ProgressionCatalog.GetAward )
+		.Where( x => x is not null );
+
+	/// <summary>
+	/// OPFOR (event units) and the army are enemies; kills between them give XP.
+	/// </summary>
+	public bool IsOpfor => Unit?.IsEvent ?? false;
+
+	/// <summary>
+	/// Positions (должности) available in the soldier's unit and service.
+	/// </summary>
+	public IReadOnlyList<string> AvailablePositions
+	{
+		get
+		{
+			var list = new List<string>();
+			if ( Service?.Positions is { } servicePositions ) list.AddRange( servicePositions );
+			if ( Unit?.Positions is { } unitPositions ) list.AddRange( unitPositions );
+			return list;
+		}
+	}
 
 	/// <summary>
 	/// superadmin / admin / eventmaster, or empty. Lets the UI decide which buttons to show;
@@ -92,8 +126,28 @@ public sealed class Soldier : Component
 		Duty = record.Duty;
 		CharacterLevel = record.CharacterLevel;
 		UnitLevel = record.GetUnitProgress( record.UnitId )?.Level ?? 1;
+		ApplyProgress();
 		PlaytimeSeconds = record.PlaytimeSeconds;
 		StaffGroup = AdminSystem.GetGroup( OwnerConnection ) ?? "";
+	}
+
+	/// <summary>
+	/// Host only: push XP, money, stats and awards from the record to clients.
+	/// Cheaper than <see cref="ApplyRecord"/>, used after every reward.
+	/// </summary>
+	public void ApplyProgress()
+	{
+		if ( !Networking.IsHost || Record is null ) return;
+
+		var unitProgress = Record.GetUnitProgress( Record.UnitId );
+		CharacterLevel = Record.CharacterLevel;
+		CharacterXp = Record.CharacterXp;
+		UnitLevel = unitProgress?.Level ?? 1;
+		UnitXp = unitProgress?.Xp ?? 0;
+		Credits = Record.Credits;
+		Kills = Record.Kills;
+		Deaths = Record.Deaths;
+		AwardIds = string.Join( ",", (Record.Awards ?? new()).Select( x => x.Id ) );
 	}
 
 	/// <summary>

@@ -143,6 +143,43 @@ public static class AdminCommands
 	[ConCmd( "mrp_bans" )]
 	public static void BansCmd() => RequestBanList();
 
+	[ConCmd( "mrp_awards" )]
+	public static void ListAwards()
+	{
+		foreach ( var award in ProgressionCatalog.Awards )
+		{
+			var officers = award.OfficersCanGive ? ", могут вручать офицеры" : "";
+			Log.Info( $"{award.Id} — {award.Name} (+{award.Xp} опыта, +{ProgressionCatalog.FormatMoney( award.Money )}){officers}" );
+		}
+	}
+
+	/// <summary>
+	/// mrp_award 53 courage "за штурм высоты"
+	/// </summary>
+	[ConCmd( "mrp_award" )]
+	public static void AwardCmd( int number, string awardId, string reason = "" ) => RequestAward( number, awardId, reason );
+
+	[ConCmd( "mrp_unaward" )]
+	public static void UnawardCmd( int number, string awardId ) => RequestRevokeAward( number, awardId );
+
+	/// <summary>
+	/// mrp_duty 53 "Командир отделения"; mrp_duty 53 "" removes the position.
+	/// </summary>
+	[ConCmd( "mrp_duty" )]
+	public static void DutyCmd( int number, string duty = "" ) => RequestDuty( number, duty );
+
+	[ConCmd( "mrp_xp" )]
+	public static void XpCmd( int number, int amount ) => RequestXp( number, amount );
+
+	/// <summary>
+	/// mrp_money 53 500 / mrp_money 53 -200
+	/// </summary>
+	[ConCmd( "mrp_money" )]
+	public static void MoneyCmd( int number, int amount ) => RequestMoney( number, amount );
+
+	[ConCmd( "mrp_setlevel" )]
+	public static void SetLevelCmd( int number, int level ) => RequestSetLevel( number, level );
+
 	// ---------- host RPCs ----------
 
 	[Rpc.Host]
@@ -197,6 +234,10 @@ public static class AdminCommands
 
 		var record = target.Record;
 		var before = target.ToString();
+
+		// A position belongs to a unit: it doesn't survive a transfer.
+		if ( record.UnitId != unit.Id || record.ServiceId != service?.Id )
+			record.Duty = null;
 
 		record.UnitId = unit.Id;
 		record.RankId = rank.Id;
@@ -417,6 +458,154 @@ public static class AdminCommands
 		Reply( caller, bans.Count == 0 ? "Банов нет" : $"Банов: {bans.Count}" );
 		foreach ( var ban in bans.Take( 30 ) )
 			Reply( caller, ban.Describe() );
+	}
+
+	/// <summary>
+	/// Null when <paramref name="caller"/> may manage this soldier as his commander
+	/// (same unit, higher rank, officer), otherwise the reason.
+	/// </summary>
+	static string CheckCommander( Connection caller, Soldier target )
+	{
+		var officer = Soldier.FindByConnection( caller );
+		if ( officer is null || !officer.IsOfficer ) return "Недостаточно прав";
+		if ( officer == target ) return "Нельзя самому себе";
+		if ( officer.UnitId != target.UnitId ) return "Только бойцам своего подразделения";
+		if ( target.RankIndex >= officer.RankIndex ) return "Звание бойца не ниже вашего";
+		return null;
+	}
+
+	[Rpc.Host]
+	public static void RequestAward( int number, string awardId, string reason )
+	{
+		var caller = Rpc.Caller;
+		var target = Soldier.FindByNumber( number );
+		if ( target?.Record is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		var award = ProgressionCatalog.GetAward( awardId );
+		if ( award is null ) { Reply( caller, $"Нет награды '{awardId}' (список: mrp_awards)" ); return; }
+
+		if ( !AdminSystem.IsAdmin( caller ) )
+		{
+			if ( !award.OfficersCanGive ) { Reply( caller, "Эту награду вручает только администрация" ); return; }
+
+			var error = CheckCommander( caller, target );
+			if ( error is not null ) { Reply( caller, $"Отказано: {error}" ); return; }
+		}
+
+		var record = target.Record;
+		if ( record.Awards.Any( x => x.Id == award.Id ) ) { Reply( caller, $"У {target.Nick} уже есть «{award.Name}»" ); return; }
+
+		record.Awards.Add( new AwardRecord
+		{
+			Id = award.Id,
+			Reason = string.IsNullOrWhiteSpace( reason ) ? null : reason.Trim(),
+			GivenBy = caller?.DisplayName,
+			GivenUtc = DateTime.UtcNow,
+		} );
+
+		target.ApplyProgress();
+		Notify.Send( target.OwnerConnection, $"Вы награждены: «{award.Name}»" );
+		Progression.GiveXp( target, award.Xp, "за награду" );
+		Progression.GiveMoney( target, award.Money, "за награду" );
+		GameManager.Instance?.SaveSoldier( target );
+
+		var why = string.IsNullOrWhiteSpace( reason ) ? "" : $" ({reason.Trim()})";
+		Audit( caller, $"{caller?.DisplayName} наградил {target}: «{award.Name}»{why}" );
+	}
+
+	[Rpc.Host]
+	public static void RequestRevokeAward( int number, string awardId )
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsAdmin( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var target = Soldier.FindByNumber( number );
+		if ( target?.Record is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		if ( target.Record.Awards.RemoveAll( x => x.Id == awardId ) == 0 ) { Reply( caller, "У игрока нет такой награды" ); return; }
+
+		target.ApplyProgress();
+		GameManager.Instance?.SaveSoldier( target );
+
+		var name = ProgressionCatalog.GetAward( awardId )?.Name ?? awardId;
+		Audit( caller, $"{caller?.DisplayName} лишил {target} награды «{name}»" );
+	}
+
+	/// <summary>
+	/// Position (должность). Commanders pick from the unit's list; administration may type anything.
+	/// Empty = no position.
+	/// </summary>
+	[Rpc.Host]
+	public static void RequestDuty( int number, string duty )
+	{
+		var caller = Rpc.Caller;
+		var target = Soldier.FindByNumber( number );
+		if ( target?.Record is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		duty = duty?.Trim() ?? "";
+		if ( duty.Length > 64 ) duty = duty.Substring( 0, 64 );
+
+		if ( !AdminSystem.IsAdmin( caller ) )
+		{
+			var error = CheckCommander( caller, target );
+			if ( error is not null ) { Reply( caller, $"Отказано: {error}" ); return; }
+
+			if ( duty.Length > 0 && !target.AvailablePositions.Contains( duty ) )
+			{
+				Reply( caller, "Такой должности нет в подразделении" );
+				return;
+			}
+		}
+
+		target.Record.Duty = duty.Length > 0 ? duty : null;
+		target.Duty = target.Record.Duty;
+		GameManager.Instance?.SaveSoldier( target );
+
+		var text = duty.Length > 0 ? $"назначен на должность «{duty}»" : "снят с должности";
+		Audit( caller, $"{target} {text} ({caller?.DisplayName})" );
+
+		if ( target.OwnerConnection is { } connection && connection != caller )
+			Notify.Send( connection, duty.Length > 0 ? $"Вы назначены на должность «{duty}»" : "Вы сняты с должности" );
+	}
+
+	[Rpc.Host]
+	public static void RequestXp( int number, int amount )
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsAdmin( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var target = Soldier.FindByNumber( number );
+		if ( target?.Record is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+		if ( amount <= 0 ) { Reply( caller, "Укажите положительное количество (уровень меняет mrp_setlevel)" ); return; }
+
+		Progression.GiveXp( target, amount, "от администрации" );
+		Audit( caller, $"{caller?.DisplayName} выдал {amount} опыта → {target}" );
+	}
+
+	[Rpc.Host]
+	public static void RequestMoney( int number, int amount )
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsAdmin( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var target = Soldier.FindByNumber( number );
+		if ( target?.Record is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		Progression.GiveMoney( target, amount, "от администрации" );
+		Audit( caller, $"{caller?.DisplayName} изменил деньги {target} на {ProgressionCatalog.FormatMoney( amount )}, теперь {ProgressionCatalog.FormatMoney( target.Credits )}" );
+	}
+
+	[Rpc.Host]
+	public static void RequestSetLevel( int number, int level )
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsAdmin( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var target = Soldier.FindByNumber( number );
+		if ( target?.Record is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		Progression.SetLevel( target, level );
+		Audit( caller, $"{caller?.DisplayName} установил уровень {target.CharacterLevel} → {target}" );
 	}
 
 	// ---------- replies ----------
