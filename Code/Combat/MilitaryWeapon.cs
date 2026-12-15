@@ -1,0 +1,167 @@
+namespace MilitaryRP;
+
+/// <summary>
+/// A firearm built from an entry in config/weapons.json, on top of the engine's BaseCombatWeapon
+/// (which already does shooting, spread, reloading, ammo, sounds and hit registration).
+///
+/// The host creates it with <see cref="Create"/>, fills every property from the config and then
+/// network-spawns it, so clients receive the host's numbers and never read their own copy of the config.
+/// </summary>
+[Title( "Military Weapon" ), Category( "Military RP" ), Icon( "gps_fixed" )]
+public sealed class MilitaryWeapon : BaseCombatWeapon
+{
+	/// <summary>
+	/// Id from config/weapons.json.
+	/// </summary>
+	[Property] public string WeaponId { get; set; }
+
+	public WeaponDefinition Definition => WeaponCatalog.Get( WeaponId );
+
+	/// <summary>
+	/// Host only: spawn this weapon straight into a player's inventory.
+	/// Returns null if the inventory refused it (slot taken, already has it).
+	/// </summary>
+	public static MilitaryWeapon Create( WeaponDefinition def, BaseInventoryComponent inventory )
+	{
+		if ( !Networking.IsHost || def is null || !inventory.IsValid() ) return null;
+
+		var go = new GameObject( inventory.GameObject, false, $"weapon_{def.Id}" );
+		var weapon = go.AddComponent<MilitaryWeapon>();
+		weapon.Configure( def );
+
+		go.NetworkSpawn( false, inventory.Network.Owner );
+
+		// Slots in the config start at 1, the inventory counts from 0.
+		if ( !inventory.Add( weapon, def.Slot - 1 ) && !inventory.Add( weapon ) )
+		{
+			go.Destroy();
+			return null;
+		}
+
+		return weapon;
+	}
+
+	void Configure( WeaponDefinition def )
+	{
+		WeaponId = def.Id;
+		DisplayName = def.Name ?? def.Id;
+		PreferredSlot = def.Slot - 1;
+		Value = def.Slot;
+
+		WorldModelPrefab = string.IsNullOrEmpty( def.WorldModel ) ? null : GameObject.GetPrefab( def.WorldModel );
+		HoldType = def.HoldType;
+
+		UsesAmmo = true;
+		UsesClips = def.ClipSize > 0;
+		ClipMaxSize = Math.Max( def.ClipSize, 1 );
+		StartingAmmo = Math.Max( def.ReserveAmmo, 0 );
+		PrimaryAmmoType = string.IsNullOrEmpty( def.AmmoType ) ? null : ResourceLibrary.Get<BaseAmmoResource>( def.AmmoType );
+
+		PrimaryDelay = Math.Max( def.Delay, 0.03f );
+		PrimaryAutomatic = def.Automatic;
+		DeployTime = def.DeployTime;
+		ReloadTime = def.ReloadTime;
+		IncrementalReloading = def.IncrementalReload;
+		AutoReload = true;
+
+		AttackSound = string.IsNullOrEmpty( def.AttackSound ) ? null : ResourceLibrary.Get<SoundEvent>( def.AttackSound );
+		DryFireSound = string.IsNullOrEmpty( def.DryFireSound ) ? null : ResourceLibrary.Get<SoundEvent>( def.DryFireSound );
+
+		Ballistics = new BallisticConfig
+		{
+			Damage = def.Damage,
+			Pellets = Math.Max( def.Pellets, 1 ),
+			Range = def.Range,
+			Radius = 1,
+			Force = def.Force,
+			SpreadBase = new Vector2( def.Spread, def.Spread ),
+			SpreadGrowth = new Vector2( def.SpreadGrowth, def.SpreadGrowth ),
+			SpreadRecovery = def.SpreadRecovery,
+		};
+
+		UsableByNpcs = false;
+	}
+
+	/// <summary>
+	/// The soldier carrying this weapon, if any.
+	/// </summary>
+	public SoldierHealth HolderHealth => Holder?.GameObject?.GetComponent<SoldierHealth>();
+
+	/// <summary>
+	/// One weapon of each kind. (The engine's own duplicate check compares prefabs, and our weapons aren't prefabs.)
+	/// </summary>
+	protected override bool OnAdding( BaseInventoryComponent inventory )
+	{
+		return !inventory.Items.OfType<MilitaryWeapon>().Any( x => x != this && x.WeaponId == WeaponId );
+	}
+
+	public override bool CanPrimaryAttack()
+	{
+		if ( HolderHealth is { IsDead: true } ) return false;
+		return base.CanPrimaryAttack();
+	}
+
+	/// <summary>
+	/// Players are hit through their hitboxes (so the head can be told apart), not through the
+	/// movement capsule around them. Dead soldiers' bodies are ignored.
+	/// </summary>
+	protected override SceneTrace BulletTrace( Ray ray, float distance, float radius )
+	{
+		return Scene.Trace.Ray( ray, distance )
+			.IgnoreGameObjectHierarchy( Holder?.GameObject ?? GameObject )
+			.WithoutTags( GameManager.PlayerColliderTag, SoldierHealth.DeadTag, "trigger", "playerclip" )
+			.Radius( radius )
+			.UseHitboxes();
+	}
+
+	// Host-side fire-rate check: a small bucket of shots that refills at the weapon's fire rate,
+	// so packets bunched up by lag still pass but a rapid-fire hack does not.
+	float _shotBudget = 3;
+	TimeSince _sinceLastClaim;
+
+	/// <summary>
+	/// The owning client reports its own hits. The host refuses reports that this weapon can't produce:
+	/// more damage than configured, too many pellets, firing faster than the weapon can,
+	/// shooting from far away from the player, hitting beyond the weapon's range, or shooting while dead.
+	/// Limits are generous so lag doesn't eat honest shots.
+	/// </summary>
+	protected override bool OnValidateShotClaim( in ShotClaim claim )
+	{
+		var holder = Holder?.GameObject;
+		if ( holder is null ) return false;
+
+		if ( HolderHealth is { IsDead: true } ) return false;
+
+		if ( claim.Damage > Ballistics.Damage + 0.01f ) return Reject( "damage" );
+		if ( claim.Pellets.Length > Ballistics.Pellets ) return Reject( "pellets" );
+
+		_shotBudget = Math.Min( _shotBudget + (float)_sinceLastClaim / Math.Max( PrimaryDelay, 0.03f ), 3f );
+		_sinceLastClaim = 0;
+		if ( _shotBudget < 0.9f ) return Reject( "fire rate" );
+		_shotBudget -= 1;
+
+		var holderPos = holder.WorldPosition;
+		foreach ( var pellet in claim.Pellets )
+		{
+			if ( pellet.Origin.Distance( holderPos ) > 200f ) return Reject( "origin" );
+			if ( pellet.Origin.Distance( pellet.Position ) > Ballistics.Range + 64f ) return Reject( "range" );
+		}
+
+		return true;
+	}
+
+	bool Reject( string why )
+	{
+		Log.Warning( $"[MilitaryRP] Shot from {Network.Owner?.DisplayName} rejected ({why}), weapon {WeaponId}" );
+		return false;
+	}
+
+	public override void DrawCrosshair( Painter painter, Vector2 center )
+	{
+		using var scope = painter.Scope();
+
+		painter.Fill = CanPrimaryAttack() ? CrosshairCanShoot : CrosshairNoShoot;
+		painter.Stroke = Stroke.None;
+		painter.Circle( center, 2.5f );
+	}
+}

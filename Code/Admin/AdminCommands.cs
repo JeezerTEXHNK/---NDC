@@ -70,6 +70,40 @@ public static class AdminCommands
 	[ConCmd( "mrp_goto" )]
 	public static void GotoCmd( int number ) => RequestGoto( number );
 
+	[ConCmd( "mrp_weapons" )]
+	public static void ListWeapons()
+	{
+		foreach ( var weapon in WeaponCatalog.Weapons )
+		{
+			var units = weapon.Units.Count == 0 ? "все" : string.Join( ", ", weapon.Units );
+			var rank = string.IsNullOrEmpty( weapon.MinRank ) ? "" : $", от звания {weapon.MinRank}";
+			var spawn = weapon.SpawnWith ? ", выдаётся при спавне" : "";
+			Log.Info( $"{weapon.Id} — {weapon.Name} (слот {weapon.Slot}, урон {weapon.Damage}){spawn}" );
+			Log.Info( $"    подразделения: {units}{rank}" );
+		}
+	}
+
+	/// <summary>
+	/// mrp_give 53 m4a1 — give a weapon regardless of unit/rank rules.
+	/// </summary>
+	[ConCmd( "mrp_give" )]
+	public static void GiveCmd( int number, string weaponId ) => RequestGive( number, weaponId );
+
+	/// <summary>
+	/// mrp_hp 53 — full health (revives a dead player where he lies); mrp_hp 53 40 — set health.
+	/// </summary>
+	[ConCmd( "mrp_hp" )]
+	public static void HealthCmd( int number, float amount = -1 ) => RequestHealth( number, amount );
+
+	[ConCmd( "mrp_slay" )]
+	public static void SlayCmd( int number ) => RequestSlay( number );
+
+	/// <summary>
+	/// Takes every weapon and all ammo away.
+	/// </summary>
+	[ConCmd( "mrp_strip" )]
+	public static void StripCmd( int number ) => RequestStrip( number );
+
 	// ---------- host RPCs ----------
 
 	[Rpc.Host]
@@ -107,11 +141,16 @@ public static class AdminCommands
 		target.ApplyRecord( record );
 		GameManager.Instance?.SaveSoldier( target );
 
-		var log = $"{caller?.DisplayName} изменил: {before} → {target}";
-		Log.Info( $"[MilitaryRP] {log}" );
+		// New unit or rank: take away weapons that are no longer allowed and hand out the new basic kit.
+		Loadout.StripForbidden( target );
+		if ( target.GetComponent<SoldierHealth>() is not { IsDead: true } )
+			Loadout.GiveSpawnLoadout( target );
 
-		// The host already sees the line above in its own console.
-		if ( caller != Connection.Local ) Reply( caller, log );
+		Audit( caller, $"{caller?.DisplayName} изменил: {before} → {target}" );
+
+		var targetConnection = target.OwnerConnection;
+		if ( targetConnection is not null && targetConnection != caller )
+			Notify.Send( targetConnection, $"Вы назначены: {target.DisplayTitle}" );
 	}
 
 	[Rpc.Host]
@@ -167,24 +206,90 @@ public static class AdminCommands
 		admin.TeleportTo( target.WorldPosition + target.WorldRotation.Forward * 64f, target.WorldRotation );
 	}
 
+	[Rpc.Host]
+	public static void RequestGive( int number, string weaponId )
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsEventMaster( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var target = Soldier.FindByNumber( number );
+		if ( target is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		var weapon = WeaponCatalog.Get( weaponId );
+		if ( weapon is null ) { Reply( caller, $"Нет оружия '{weaponId}' (список: mrp_weapons)" ); return; }
+
+		if ( target.GetComponent<SoldierHealth>() is { IsDead: true } ) { Reply( caller, "Игрок мёртв" ); return; }
+
+		if ( !Loadout.Give( target, weapon ) ) { Reply( caller, "Нет свободного слота" ); return; }
+
+		Audit( caller, $"{caller?.DisplayName} выдал {weapon.Name} → {target}" );
+	}
+
+	[Rpc.Host]
+	public static void RequestHealth( int number, float amount )
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsEventMaster( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var target = Soldier.FindByNumber( number );
+		var health = target?.GetComponent<SoldierHealth>();
+		if ( health is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		if ( amount < 0 || health.IsDead )
+		{
+			var wasDead = health.IsDead;
+			health.Revive();
+			if ( wasDead ) Loadout.GiveSpawnLoadout( target );
+		}
+		else
+		{
+			health.SetHealth( amount );
+		}
+
+		Audit( caller, $"{caller?.DisplayName} установил здоровье {target}: {health.Health.CeilToInt()}" );
+	}
+
+	[Rpc.Host]
+	public static void RequestSlay( int number )
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsAdmin( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var target = Soldier.FindByNumber( number );
+		var health = target?.GetComponent<SoldierHealth>();
+		if ( health is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		health.Die( null, "Убит администрацией" );
+		Audit( caller, $"{caller?.DisplayName} убил {target}" );
+	}
+
+	[Rpc.Host]
+	public static void RequestStrip( int number )
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsEventMaster( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var target = Soldier.FindByNumber( number );
+		if ( target is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		Loadout.StripAll( target );
+		Audit( caller, $"{caller?.DisplayName} изъял оружие у {target}" );
+	}
+
 	// ---------- replies ----------
 
 	/// <summary>
-	/// Host → one client: print a message in that client's console.
+	/// Host → one client: console + HUD message.
 	/// </summary>
-	static void Reply( Connection to, string message )
-	{
-		if ( to is null ) return;
+	static void Reply( Connection to, string message ) => Notify.Send( to, message );
 
-		using ( Rpc.FilterInclude( to ) )
-		{
-			ShowReply( message );
-		}
-	}
-
-	[Rpc.Broadcast]
-	static void ShowReply( string message )
+	/// <summary>
+	/// A staff action: written to the host's log and shown to the staff member who did it.
+	/// </summary>
+	static void Audit( Connection caller, string message )
 	{
-		Log.Info( $"[MilitaryRP] {message}" );
+		// Notify already prints to the console of whoever receives it; don't print it twice on the host.
+		if ( caller != Connection.Local ) Log.Info( $"[MilitaryRP] {message}" );
+		Notify.Send( caller, message );
 	}
 }

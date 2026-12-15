@@ -1,0 +1,119 @@
+namespace MilitaryRP;
+
+/// <summary>
+/// Root of config/weapons.json.
+/// </summary>
+public sealed class WeaponConfig
+{
+	public CombatSettings Combat { get; set; } = new();
+	public List<WeaponDefinition> Weapons { get; set; } = new();
+}
+
+/// <summary>
+/// Server-wide combat rules.
+/// </summary>
+public sealed class CombatSettings
+{
+	public float MaxHealth { get; set; } = 100;
+
+	/// <summary>
+	/// Seconds a dead soldier must wait before he can respawn.
+	/// </summary>
+	public float RespawnDelay { get; set; } = 5;
+
+	/// <summary>
+	/// Damage multiplier for hits on the head hitbox.
+	/// </summary>
+	public float HeadshotMultiplier { get; set; } = 2;
+
+	/// <summary>
+	/// Can soldiers of the same unit hurt each other.
+	/// </summary>
+	public bool FriendlyFire { get; set; } = true;
+}
+
+/// <summary>
+/// One weapon from config/weapons.json. Everything a server owner may want to balance lives here,
+/// the C# side only reads it.
+/// </summary>
+public sealed class WeaponDefinition
+{
+	public string Id { get; set; }
+	public string Name { get; set; }
+
+	/// <summary>
+	/// Hotbar slot, starting at 1 (keys 1..6).
+	/// </summary>
+	public int Slot { get; set; } = 1;
+
+	/// <summary>
+	/// Prefab with a BaseWeaponModel, attached to the player's hand.
+	/// </summary>
+	public string WorldModel { get; set; }
+
+	/// <summary>
+	/// Animation hold type: pistol, pistol_two_handed, smg, rifle, shotgun, shoulder, melee...
+	/// </summary>
+	public string HoldType { get; set; } = "rifle";
+
+	/// <summary>
+	/// Path to a .ammo resource. Weapons with the same ammo type share the reserve.
+	/// </summary>
+	public string AmmoType { get; set; }
+
+	public int ClipSize { get; set; } = 30;
+
+	/// <summary>
+	/// Reserve ammo given with the weapon (and restored at the armory).
+	/// </summary>
+	public int ReserveAmmo { get; set; } = 90;
+
+	/// <summary>
+	/// Damage per pellet.
+	/// </summary>
+	public float Damage { get; set; } = 20;
+	public int Pellets { get; set; } = 1;
+	public float Range { get; set; } = 4096;
+	public float Force { get; set; } = 300;
+
+	/// <summary>
+	/// Seconds between shots.
+	/// </summary>
+	public float Delay { get; set; } = 0.1f;
+	public bool Automatic { get; set; } = true;
+
+	/// <summary>
+	/// Base spread in degrees, growth per shot and recovery speed.
+	/// </summary>
+	public float Spread { get; set; } = 0.2f;
+	public float SpreadGrowth { get; set; } = 1.5f;
+	public float SpreadRecovery { get; set; } = 0.2f;
+
+	public float ReloadTime { get; set; } = 2;
+
+	/// <summary>
+	/// Shell-by-shell reloading (shotguns). ReloadTime is then the time per shell.
+	/// </summary>
+	public bool IncrementalReload { get; set; }
+
+	public float DeployTime { get; set; } = 0.3f;
+
+	public string AttackSound { get; set; }
+	public string DryFireSound { get; set; } = "weapons/magnum/sounds/revolver_dry.sound";
+
+	/// <summary>
+	/// Units allowed to take this weapon. Empty = every unit.
+	/// </summary>
+	public List<string> Units { get; set; } = new();
+
+	/// <summary>
+	/// Lowest rank allowed (on the soldier's own rank ladder). Empty = any rank.
+	/// </summary>
+	public string MinRank { get; set; }
+
+	/// <summary>
+	/// Given automatically on every spawn to everyone allowed to have it.
+	/// Other weapons are taken from an armory.
+	/// </summary>
+	public bool SpawnWith { get; set; }
+}

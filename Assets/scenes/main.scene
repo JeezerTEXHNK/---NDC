@@ -375,6 +375,117 @@
           "Children": []
         }
       ]
+    },
+    {
+      "__guid": "a329eb03-09bc-4f51-b651-74525e29e075",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "HUD",
+      "Position": "0,0,0",
+      "Rotation": "0,0,0,1",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.ScreenPanel",
+          "__guid": "88f1ca81-de23-4acb-8ab6-fea8efaa1007",
+          "__enabled": true,
+          "Flags": 0,
+          "AutoScreenScale": true,
+          "Opacity": 1,
+          "Scale": 1,
+          "ZIndex": 100
+        },
+        {
+          "__type": "MilitaryRP.MilitaryHud",
+          "__guid": "42a4a875-8c6d-4f56-83d0-45285e70ddb3",
+          "__enabled": true,
+          "Flags": 0
+        }
+      ],
+      "Children": []
+    },
+    {
+      "__guid": "f2498ea4-6e6d-4e85-b9b4-4964c3b76964",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "Armory 1",
+      "Position": "260,-90,0",
+      "Rotation": "0,0,1,0",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.ModelRenderer",
+          "__guid": "9bd0d3f9-9a77-43d4-9bcc-65a4feaad7ec",
+          "__enabled": true,
+          "Flags": 0,
+          "Model": "models/sbox/industrial/lockers/locker_group_01.vmdl",
+          "RenderType": "On",
+          "Tint": "1,1,1,1"
+        },
+        {
+          "__type": "MilitaryRP.Armory",
+          "__guid": "3b9e0997-1dc9-4769-96fe-cea12868b0e8",
+          "__enabled": true,
+          "Flags": 0,
+          "Title": "Оружейная",
+          "WeaponIds": [],
+          "UnitIds": [],
+          "Cooldown": 3
+        }
+      ],
+      "Children": []
+    },
+    {
+      "__guid": "4e4b5e30-71fe-4781-a3fc-8b22b58425c0",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "Armory 2",
+      "Position": "260,90,0",
+      "Rotation": "0,0,1,0",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.ModelRenderer",
+          "__guid": "7c54ce57-89cd-4329-aa3c-ca5d3ab8d3f1",
+          "__enabled": true,
+          "Flags": 0,
+          "Model": "models/sbox/industrial/lockers/locker_group_01.vmdl",
+          "RenderType": "On",
+          "Tint": "1,1,1,1"
+        },
+        {
+          "__type": "MilitaryRP.Armory",
+          "__guid": "feb79839-f8ad-4b17-af8a-a2efe853caff",
+          "__enabled": true,
+          "Flags": 0,
+          "Title": "Оружейная",
+          "WeaponIds": [],
+          "UnitIds": [],
+          "Cooldown": 3
+        }
+      ],
+      "Children": []
     }
   ],
   "SceneProperties": {
