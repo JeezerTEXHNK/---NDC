@@ -5,8 +5,7 @@
     "HeadshotMultiplier": 2.0,
     "FriendlyFire": true,
     "PoliceUnits": [ "military_police" ],
-    "PoliceMaxArrestMinutes": 30,
-    "AdminMaxArrestMinutes": 1440,
+    "PoliceMaxArrestSeconds": 3600,
     "CuffedSpeed": 70
   },
   "Weapons": [

@@ -27,7 +27,7 @@
                 <div class="duty">@soldier.Duty</div>
             }
             <div class="progress">
-                <span class="level">Ур. @soldier.CharacterLevel</span>
+                <span class="level">@($"Ур. {soldier.CharacterLevel}")</span>
                 <div class="xp-bar"><div class="xp-fill" style="width: @(XpPercent( soldier ))%;"></div></div>
                 <span class="xp-text">@XpText( soldier )</span>
             </div>
@@ -71,7 +71,7 @@
                 {
                     <div class="counts">
                         <span class="clip">@(weapon.UsesPrimaryClip ? weapon.Clip1.ToString() : "")</span>
-                        <span class="reserve">/ @ReserveText( weapon )</span>
+                        <span class="reserve">@($"/ {ReserveText( weapon )}")</span>
                     </div>
                 }
                 @if ( weapon.IsReloading )
@@ -94,8 +94,8 @@
         @if ( soldier.IsArrested )
         {
             <div class="status arrest">
-                <div class="status-title">АРЕСТ · @ArrestTime( soldier.ArrestSecondsLeft )</div>
-                <div class="status-text">Причина: @soldier.ArrestReason</div>
+                <div class="status-title">@($"АРЕСТ · {ArrestTime( soldier.ArrestSecondsLeft )}")</div>
+                <div class="status-text">@($"Причина: {soldier.ArrestReason}")</div>
             </div>
         }
         else if ( soldier.IsCuffed )
@@ -108,7 +108,7 @@
         @if ( Spectator.Target is { } watched )
         {
             <div class="status spectate">
-                <div class="status-title">НАБЛЮДЕНИЕ: @watched.NumberText @watched.Nick</div>
+                <div class="status-title">@($"НАБЛЮДЕНИЕ: {watched.NumberText} {watched.Nick}")</div>
                 <div class="status-text">Esc — выйти</div>
             </div>
         }
@@ -175,7 +175,9 @@
         _ => ""
     };
 
-    static string ArrestTime( int seconds ) => $"{seconds / 60}:{seconds % 60:00}";
+    static string ArrestTime( int seconds ) => seconds >= 3600
+        ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}"
+        : $"{seconds / 60}:{seconds % 60:00}";
 
     static float HealthPercent( SoldierHealth health )
     {

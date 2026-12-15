@@ -181,10 +181,10 @@ public static class AdminCommands
 	public static void SetLevelCmd( int number, int level ) => RequestSetLevel( number, level );
 
 	/// <summary>
-	/// mrp_arrest 53 15 "нарушение устава" — to the detention cell for 15 minutes.
+	/// mrp_arrest 53 900 "нарушение устава" — to the detention cell for 900 seconds (15 minutes).
 	/// </summary>
 	[ConCmd( "mrp_arrest" )]
-	public static void ArrestCmd( int number, int minutes, string reason = "" ) => RequestArrest( number, minutes, reason );
+	public static void ArrestCmd( int number, int seconds, string reason = "" ) => RequestArrest( number, seconds, reason );
 
 	[ConCmd( "mrp_unarrest" )]
 	public static void UnarrestCmd( int number ) => RequestRelease( number );
@@ -631,18 +631,18 @@ public static class AdminCommands
 	}
 
 	[Rpc.Host]
-	public static void RequestArrest( int number, int minutes, string reason )
+	public static void RequestArrest( int number, int seconds, string reason )
 	{
 		var caller = Rpc.Caller;
 		var target = Soldier.FindByNumber( number );
 		if ( target?.Record is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
 
-		var error = Police.CheckArrest( caller, target, minutes );
+		var error = Police.CheckArrest( caller, target, seconds );
 		if ( error is not null ) { Reply( caller, $"Отказано: {error}" ); return; }
 
 		var by = Soldier.FindByConnection( caller )?.ToString() ?? caller?.DisplayName ?? "консоль";
-		Police.Arrest( target, minutes, reason, by );
-		Audit( caller, $"{caller?.DisplayName} арестовал {target} на {minutes} мин: {target.ArrestReason}" );
+		Police.Arrest( target, seconds, reason, by );
+		Audit( caller, $"{caller?.DisplayName} арестовал {target} на {Police.FormatTime( seconds )}: {target.ArrestReason}" );
 	}
 
 	[Rpc.Host]

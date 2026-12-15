@@ -12,7 +12,7 @@
         <div class="board">
             <div class="header">
                 <div class="title">@ServerTitle()</div>
-                <div class="count">Игроков: @soldiers.Count / @MaxPlayers()</div>
+                <div class="count">@($"Игроков: {soldiers.Count} / {MaxPlayers()}")</div>
             </div>
 
             <div class="body">
@@ -65,7 +65,7 @@
                     <div class="card">
                         <div class="card-header">
                             <div class="card-caption">ВОЕННЫЙ БИЛЕТ</div>
-                            <div class="card-number">№ @target.NumberText</div>
+                            <div class="card-number">@($"№ {target.NumberText}")</div>
                         </div>
 
                         <div class="card-name">@target.Nick</div>
@@ -82,9 +82,9 @@
                             }
                             <div class="field"><span class="label">Звание</span><span class="value">@(target.Rank?.Name ?? "—")</span></div>
                             <div class="field"><span class="label">Должность</span><span class="value">@(string.IsNullOrWhiteSpace( target.Duty ) ? "—" : target.Duty)</span></div>
-                            <div class="field"><span class="label">Уровень</span><span class="value">@target.CharacterLevel (в подразделении @target.UnitLevel)</span></div>
+                            <div class="field"><span class="label">Уровень</span><span class="value">@($"{target.CharacterLevel} (в подразделении {target.UnitLevel})")</span></div>
                             <div class="field"><span class="label">Опыт до уровня</span><span class="value">@XpText( target )</span></div>
-                            <div class="field"><span class="label">Боевой счёт</span><span class="value">уничтожено @target.Kills · погиб @target.Deaths</span></div>
+                            <div class="field"><span class="label">Боевой счёт</span><span class="value">@($"уничтожено {target.Kills} · погиб {target.Deaths}")</span></div>
                             @if ( me.IsValid() && (me == target || me.IsStaffAdmin) )
                             {
                                 <div class="field"><span class="label">Деньги</span><span class="value money">@ProgressionCatalog.FormatMoney( target.Credits )</span></div>
@@ -128,7 +128,7 @@
 
                         @if ( CanCommand( me, target ) )
                         {
-                            <div class="section-title clickable" onclick=@(() => ToggleSection( "duty" ))>Должность @Arrow( "duty" )</div>
+                            <div class="section-title clickable" onclick=@(() => ToggleSection( "duty" ))>@($"Должность {Arrow( "duty" )}")</div>
                             @if ( _section == "duty" )
                             {
                                 <div class="actions wrap">
@@ -143,7 +143,7 @@
                                 </div>
                             }
 
-                            <div class="section-title clickable" onclick=@(() => ToggleSection( "award" ))>Наградить @Arrow( "award" )</div>
+                            <div class="section-title clickable" onclick=@(() => ToggleSection( "award" ))>@($"Наградить {Arrow( "award" )}")</div>
                             @if ( _section == "award" )
                             {
                                 <TextEntry class="reason" Value:bind=@_awardReason Placeholder="За что (необязательно)" MaxLength=@(120) />
@@ -161,7 +161,7 @@
 
                         @if ( TransferTargets( me, target ).Any() )
                         {
-                            <div class="section-title clickable" onclick=@(() => ToggleSection( "transfer" ))>Перевод @Arrow( "transfer" )</div>
+                            <div class="section-title clickable" onclick=@(() => ToggleSection( "transfer" ))>@($"Перевод {Arrow( "transfer" )}")</div>
                             @if ( _section == "transfer" )
                             {
                                 <div class="actions wrap">
@@ -173,29 +173,28 @@
                             }
                         }
 
-                        @if ( CanPolice( me ) && target != me )
+                        @if ( CanArrest( me, target ) )
                         {
                             <div class="section-title">Задержание</div>
                             @if ( target.IsArrested )
                             {
-                                <div class="muted-line">Под арестом ещё @ArrestTime( target.ArrestSecondsLeft ): @target.ArrestReason</div>
+                                <div class="muted-line">@($"Под арестом ещё {ArrestTime( target.ArrestSecondsLeft )}: {target.ArrestReason}")</div>
                                 <div class="actions wrap">
                                     <div class="btn" onclick=@(() => AdminCommands.RequestRelease( target.CharacterNumber ))><i>lock_open</i>Освободить</div>
                                 </div>
                             }
                             else
                             {
-                                <div class="muted-line">@(target.IsCuffed ? "В наручниках" : "Без наручников: военная полиция может арестовать только задержанного")</div>
-                                <TextEntry class="reason" Value:bind=@_arrestReason Placeholder="Причина ареста" MaxLength=@(120) />
+                                <div class="muted-line">@ArrestHint( me, target )</div>
+                                <div class="arrest-row">
+                                    <TextEntry class="reason seconds" Value:bind=@_arrestSeconds Placeholder="Секунды" MaxLength=@(9) />
+                                    <TextEntry class="reason grow" Value:bind=@_arrestReason Placeholder="Причина ареста" MaxLength=@(120) />
+                                </div>
                                 <div class="actions wrap">
-                                    @foreach ( var minutes in ArrestOptions( me ) )
-                                    {
-                                        var m = minutes;
-                                        <div class="btn small danger" onclick=@(() => Confirm( $"arrest:{m}", () => AdminCommands.RequestArrest( target.CharacterNumber, m, _arrestReason ) ))><i>lock</i>@ConfirmLabel( $"arrest:{m}", $"Арест {m} мин" )</div>
-                                    }
+                                    <div class="btn danger" onclick=@(() => Confirm( "arrest", () => Arrest( target ) ))><i>lock</i>@ConfirmLabel( "arrest", "Арестовать" )</div>
                                     @if ( target.IsCuffed )
                                     {
-                                        <div class="btn small" onclick=@(() => AdminCommands.RequestUncuff( target.CharacterNumber ))><i>link_off</i>Снять наручники</div>
+                                        <div class="btn" onclick=@(() => AdminCommands.RequestUncuff( target.CharacterNumber ))><i>link_off</i>Снять наручники</div>
                                     }
                                 </div>
                             }
@@ -267,6 +266,8 @@
     string _awardReason = "";
 
     string _arrestReason = "";
+
+    string _arrestSeconds = "300";
 
     record Group( string Title, int Order, List<Soldier> Members );
 
@@ -356,16 +357,33 @@
     static bool CanPolice( Soldier me ) => me.IsValid() && (me.IsStaffEventMaster || me.IsPolice);
 
     /// <summary>
-    /// Arrest lengths to offer: police are limited by the config, staff get longer ones.
+    /// Staff may arrest anyone (themselves too, for testing); the military police anyone but themselves.
     /// </summary>
-    static IEnumerable<int> ArrestOptions( Soldier me )
+    static bool CanArrest( Soldier me, Soldier target )
+        => CanPolice( me ) && (me.IsStaffEventMaster || target != me);
+
+    static string ArrestHint( Soldier me, Soldier target )
     {
-        var rules = WeaponCatalog.Combat;
-        var max = me.IsStaffEventMaster ? rules.AdminMaxArrestMinutes : rules.PoliceMaxArrestMinutes;
-        return new[] { 5, 15, 30, 60, 180 }.Where( x => x <= max );
+        var limit = me.IsStaffEventMaster
+            ? "срок без ограничений"
+            : $"до {WeaponCatalog.Combat.PoliceMaxArrestSeconds} с, только задержанного в наручниках";
+        return target.IsCuffed ? $"В наручниках · {limit}" : $"Срок в секундах · {limit}";
     }
 
-    static string ArrestTime( int seconds ) => $"{seconds / 60}:{seconds % 60:00}";
+    void Arrest( Soldier target )
+    {
+        if ( !int.TryParse( _arrestSeconds?.Trim(), out var seconds ) || seconds <= 0 )
+        {
+            Notify.Local( "Укажите срок ареста в секундах" );
+            return;
+        }
+
+        AdminCommands.RequestArrest( target.CharacterNumber, seconds, _arrestReason );
+    }
+
+    static string ArrestTime( int seconds ) => seconds >= 3600
+        ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}"
+        : $"{seconds / 60}:{seconds % 60:00}";
 
     static bool CanCommand( Soldier me, Soldier target )
     {

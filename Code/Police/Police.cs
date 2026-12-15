@@ -66,14 +66,13 @@ public static class Police
 	/// <summary>
 	/// Null when <paramref name="caller"/> may arrest <paramref name="target"/> for this long, otherwise the reason.
 	/// </summary>
-	public static string CheckArrest( Connection caller, Soldier target, int minutes )
+	public static string CheckArrest( Connection caller, Soldier target, int seconds )
 	{
-		if ( minutes <= 0 ) return "Укажите срок в минутах";
+		if ( seconds <= 0 ) return "Укажите срок в секундах";
 		if ( Jail.Find() is null ) return "На карте нет изолятора (компонент Jail)";
 
 		if ( AdminSystem.IsEventMaster( caller ) )
 		{
-			if ( minutes > Rules.AdminMaxArrestMinutes ) return $"Не дольше {Rules.AdminMaxArrestMinutes} мин";
 			if ( !AdminSystem.Outranks( caller, target.OwnerConnection ) ) return "Нельзя применить к старшей администрации";
 			return null;
 		}
@@ -83,23 +82,33 @@ public static class Police
 		if ( officer == target ) return "Нельзя арестовать самого себя";
 		if ( !target.IsCuffed ) return "Сначала наденьте наручники";
 		if ( officer.WorldPosition.Distance( target.WorldPosition ) > 400f ) return "Задержанный должен быть рядом";
-		if ( minutes > Rules.PoliceMaxArrestMinutes ) return $"Военная полиция — не дольше {Rules.PoliceMaxArrestMinutes} мин";
+		if ( seconds > Rules.PoliceMaxArrestSeconds ) return $"Военная полиция — не дольше {Rules.PoliceMaxArrestSeconds} с";
 		return null;
 	}
 
-	public static void Arrest( Soldier target, int minutes, string reason, string by )
+	public static void Arrest( Soldier target, int seconds, string reason, string by )
 	{
 		var record = target?.Record;
 		if ( !Networking.IsHost || record is null ) return;
 
-		record.ArrestSecondsLeft = minutes * 60f;
+		record.ArrestSecondsLeft = seconds;
 		record.ArrestReason = string.IsNullOrWhiteSpace( reason ) ? "не указана" : reason.Trim();
 
 		PutInCell( target );
 		GameManager.Instance?.SaveSoldier( target );
 
-		Notify.Send( target.OwnerConnection, $"Вы арестованы на {minutes} мин ({by}). Причина: {record.ArrestReason}" );
-		Log.Info( $"[MilitaryRP] {by} арестовал {target} на {minutes} мин: {record.ArrestReason}" );
+		Notify.Send( target.OwnerConnection, $"Вы арестованы на {FormatTime( seconds )} ({by}). Причина: {record.ArrestReason}" );
+		Log.Info( $"[MilitaryRP] {by} арестовал {target} на {seconds} с: {record.ArrestReason}" );
+	}
+
+	/// <summary>
+	/// "45 с", "12 мин 30 с", "2 ч 5 мин"
+	/// </summary>
+	public static string FormatTime( int seconds )
+	{
+		if ( seconds < 60 ) return $"{seconds} с";
+		if ( seconds < 3600 ) return seconds % 60 == 0 ? $"{seconds / 60} мин" : $"{seconds / 60} мин {seconds % 60} с";
+		return $"{seconds / 3600} ч {seconds / 60 % 60} мин";
 	}
 
 	/// <summary>

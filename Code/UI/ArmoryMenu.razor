@@ -15,7 +15,7 @@
         <div class="window">
             <div class="header">
                 <div class="title"><i>inventory_2</i>@armory.Title</div>
-                <div class="who">@soldier.NumberText @soldier.Nick — @soldier.DisplayTitle</div>
+                <div class="who">@($"{soldier.NumberText} {soldier.Nick} — {soldier.DisplayTitle}")</div>
             </div>
 
             @if ( unitError is not null )

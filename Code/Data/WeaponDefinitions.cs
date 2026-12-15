@@ -37,10 +37,9 @@ public sealed class CombatSettings
 	public List<string> PoliceUnits { get; set; } = new() { "military_police" };
 
 	/// <summary>
-	/// Longest arrest the military police may give, minutes. Administration: <see cref="AdminMaxArrestMinutes"/>.
+	/// Longest arrest the military police may give, in seconds. Administration and event masters have no limit.
 	/// </summary>
-	public int PoliceMaxArrestMinutes { get; set; } = 30;
-	public int AdminMaxArrestMinutes { get; set; } = 1440;
+	public int PoliceMaxArrestSeconds { get; set; } = 3600;
 
 	/// <summary>
 	/// Walking and running speed of a handcuffed soldier.
