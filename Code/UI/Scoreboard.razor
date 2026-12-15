@@ -1,0 +1,360 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace MilitaryRP
+
+<root class="@(GameMenus.ScoreboardOpen ? "open" : "")">
+    @if ( GameMenus.ScoreboardOpen )
+    {
+        var soldiers = Soldier.All.ToList();
+        var selected = Soldier.FindByNumber( GameMenus.SelectedNumber );
+
+        <div class="board">
+            <div class="header">
+                <div class="title">@ServerTitle()</div>
+                <div class="count">Игроков: @soldiers.Count / @MaxPlayers()</div>
+            </div>
+
+            <div class="body">
+                <div class="list">
+                    @foreach ( var group in Groups( soldiers ) )
+                    {
+                        <div class="group-header">
+                            <span class="group-name">@group.Title</span>
+                            <span class="group-count">@group.Members.Count</span>
+                        </div>
+
+                        @foreach ( var s in group.Members )
+                        {
+                            var connection = s.OwnerConnection;
+                            var dead = s.GetComponent<SoldierHealth>() is { IsDead: true };
+
+                            <div class="row @(s == selected ? "selected" : "") @(s == Soldier.Local ? "me" : "") @(dead ? "dead" : "")"
+                                 onclick=@(() => Select( s ))>
+                                <span class="num">@s.NumberText</span>
+                                <span class="nick">@s.Nick</span>
+                                <span class="rank">@(s.Rank?.Name ?? "—")</span>
+                                <span class="service">@(s.Service?.Name ?? "")</span>
+                                <span class="icons">
+                                    @if ( !string.IsNullOrEmpty( s.StaffTitle ) )
+                                    {
+                                        <i class="staff">shield</i>
+                                    }
+                                    @if ( dead )
+                                    {
+                                        <i class="skull">close</i>
+                                    }
+                                    @if ( connection is not null && Sandbox.Platform.VoiceChat.IsMuted( connection ) )
+                                    {
+                                        <i class="muted">volume_off</i>
+                                    }
+                                </span>
+                                <span class="ping">@PingText( connection )</span>
+                            </div>
+                        }
+                    }
+                </div>
+
+                @if ( selected.IsValid() )
+                {
+                    var me = Soldier.Local;
+                    var target = selected;
+                    var targetHealth = target.GetComponent<SoldierHealth>();
+                    var targetDead = targetHealth is { IsDead: true };
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-caption">ВОЕННЫЙ БИЛЕТ</div>
+                            <div class="card-number">№ @target.NumberText</div>
+                        </div>
+
+                        <div class="card-name">@target.Nick</div>
+                        @if ( !string.IsNullOrEmpty( target.StaffTitle ) )
+                        {
+                            <div class="card-staff">@target.StaffTitle</div>
+                        }
+
+                        <div class="fields">
+                            <div class="field"><span class="label">Подразделение</span><span class="value">@(target.Unit?.Name ?? "—")</span></div>
+                            @if ( target.Service is not null )
+                            {
+                                <div class="field"><span class="label">Служба</span><span class="value">@target.Service.Name</span></div>
+                            }
+                            <div class="field"><span class="label">Звание</span><span class="value">@(target.Rank?.Name ?? "—")</span></div>
+                            <div class="field"><span class="label">Должность</span><span class="value">@(string.IsNullOrWhiteSpace( target.Duty ) ? "—" : target.Duty)</span></div>
+                            <div class="field"><span class="label">Уровень</span><span class="value">@target.CharacterLevel (в подразделении @target.UnitLevel)</span></div>
+                            <div class="field"><span class="label">В строю</span><span class="value">@PlaytimeText( target.PlaytimeSeconds )</span></div>
+                            <div class="field"><span class="label">Состояние</span><span class="value @(targetDead ? "bad" : "good")">@(targetDead ? "погиб" : "в строю")</span></div>
+                            <div class="field"><span class="label">Награды</span><span class="value muted-text">нет</span></div>
+                        </div>
+
+                        <div class="actions">
+                            <div class="btn" onclick=@(() => Game.Overlay.ShowPlayerCard( target.SteamIdValue ))><i>person</i>Профиль Steam / заглушить</div>
+                        </div>
+
+                        @if ( CanChangeRank( me, target ) )
+                        {
+                            <div class="section-title">Звание</div>
+                            <div class="actions">
+                                <div class="btn" onclick=@(() => AdminCommands.RequestRankStep( target.CharacterNumber, 1 ))><i>arrow_upward</i>Повысить</div>
+                                <div class="btn" onclick=@(() => AdminCommands.RequestRankStep( target.CharacterNumber, -1 ))><i>arrow_downward</i>Понизить</div>
+                            </div>
+                        }
+
+                        @if ( TransferTargets( me, target ).Any() )
+                        {
+                            <div class="section-title clickable" onclick=@ToggleTransfer>Перевод @(_showTransfer ? "▲" : "▼")</div>
+                            @if ( _showTransfer )
+                            {
+                                <div class="actions wrap">
+                                    @foreach ( var t in TransferTargets( me, target ) )
+                                    {
+                                        <div class="btn small" onclick=@(() => AdminCommands.RequestAssign( target.CharacterNumber, t.UnitId, t.UnitId == target.UnitId ? target.RankId : "", t.ServiceId ?? "" ))>@t.Label</div>
+                                    }
+                                </div>
+                            }
+                        }
+
+                        @if ( me.IsValid() && me.IsStaffEventMaster )
+                        {
+                            var n = target.CharacterNumber;
+                            var self = target == me;
+
+                            <div class="section-title">Администрирование</div>
+                            <div class="actions wrap">
+                                @if ( !self )
+                                {
+                                    <div class="btn" onclick=@(() => AdminCommands.RequestGoto( n ))><i>login</i>Телепорт к нему</div>
+                                    <div class="btn" onclick=@(() => AdminCommands.RequestBring( n ))><i>call_received</i>Призвать</div>
+                                }
+                                <div class="btn" onclick=@(() => AdminCommands.RequestReturn( n ))><i>undo</i>Вернуть</div>
+                                <div class="btn" onclick=@(() => AdminCommands.RequestRespawn( n ))><i>restart_alt</i>Респавн</div>
+                                <div class="btn" onclick=@(() => AdminCommands.RequestHealth( n, -1 ))><i>favorite</i>@(targetDead ? "Возродить" : "Вылечить")</div>
+                                <div class="btn" onclick=@(() => AdminCommands.RequestStrip( n ))><i>back_hand</i>Обезоружить</div>
+                                @if ( me.IsStaffAdmin && !targetDead )
+                                {
+                                    <div class="btn danger" onclick=@(() => Confirm( "slay", () => AdminCommands.RequestSlay( n ) ))><i>dangerous</i>@ConfirmLabel( "slay", "Убить" )</div>
+                                }
+                            </div>
+
+                            @if ( me.IsStaffAdmin && !self )
+                            {
+                                <div class="section-title">Наказание</div>
+                                <TextEntry class="reason" Value:bind=@_reason Placeholder="Причина" MaxLength=@(120) />
+                                <div class="actions wrap">
+                                    <div class="btn danger" onclick=@(() => Confirm( "kick", () => AdminCommands.RequestKick( n, _reason ) ))><i>logout</i>@ConfirmLabel( "kick", "Кик" )</div>
+                                    @foreach ( var ban in BanOptions )
+                                    {
+                                        var key = $"ban:{ban.Minutes}";
+                                        <div class="btn danger" onclick=@(() => Confirm( key, () => AdminCommands.RequestBan( n, ban.Minutes, _reason ) ))><i>block</i>@ConfirmLabel( key, ban.Label )</div>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="footer">TAB — закрыть · нажмите на игрока, чтобы открыть его карточку</div>
+        </div>
+    }
+</root>
+
+@code
+{
+    /// <summary>
+    /// Text typed into the card's reason field (kick / ban).
+    /// </summary>
+    string _reason = "";
+
+    /// <summary>
+    /// The dangerous button waiting for its second click, e.g. "ban:60". Reset when another player is picked.
+    /// </summary>
+    string _confirm;
+
+    bool _showTransfer;
+
+    record Group( string Title, int Order, List<Soldier> Members );
+
+    static readonly (string Label, int Minutes)[] BanOptions =
+    {
+        ("Бан 1 ч", 60),
+        ("Бан 1 д", 60 * 24),
+        ("Бан 7 д", 60 * 24 * 7),
+        ("Бан навсегда", 0),
+    };
+
+    record Transfer( string Label, string UnitId, string ServiceId );
+
+    static string PlaytimeText( double seconds )
+    {
+        var hours = seconds / 3600.0;
+        return hours < 1 ? $"{(int)(seconds / 60)} мин" : $"{hours:0.#} ч";
+    }
+
+    /// <summary>
+    /// Show promote / demote? A guess for the UI only: the host checks the real rules.
+    /// </summary>
+    static bool CanChangeRank( Soldier me, Soldier target )
+    {
+        if ( !me.IsValid() || !target.IsValid() ) return false;
+        if ( me.IsStaffAdmin ) return true;
+        if ( me.IsStaffEventMaster && (target.Unit?.IsEvent ?? false) ) return true;
+        return me != target && me.IsOfficer && me.UnitId == target.UnitId && target.RankIndex < me.RankIndex;
+    }
+
+    /// <summary>
+    /// Units (and services) the local player may move the target to. Again only a guess for the UI.
+    /// </summary>
+    static IEnumerable<Transfer> TransferTargets( Soldier me, Soldier target )
+    {
+        if ( !me.IsValid() || !target.IsValid() ) yield break;
+
+        IEnumerable<UnitDefinition> units;
+        if ( me.IsStaffAdmin )
+            units = UnitCatalog.Units;
+        else if ( me.IsStaffEventMaster )
+            units = UnitCatalog.Units.Where( x => x.IsEvent || ((target.Unit?.IsEvent ?? false) && x.IsDefault) );
+        else if ( me != target && me.IsOfficer && (target.Unit?.IsDefault ?? false) && !(me.Unit?.IsDefault ?? true) )
+            units = new[] { me.Unit };
+        else
+            yield break;
+
+        foreach ( var unit in units )
+        {
+            if ( unit.HasServices )
+            {
+                foreach ( var service in unit.Services )
+                {
+                    if ( unit.Id == target.UnitId && service.Id == target.ServiceId ) continue;
+                    yield return new Transfer( $"{unit.ShortName ?? unit.Name}: {service.Name}", unit.Id, service.Id );
+                }
+            }
+            else if ( unit.Id != target.UnitId )
+            {
+                yield return new Transfer( unit.ShortName ?? unit.Name, unit.Id, null );
+            }
+        }
+    }
+
+    void ToggleTransfer()
+    {
+        _showTransfer = !_showTransfer;
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Dangerous buttons need two clicks: the first one turns the button into "Подтвердить".
+    /// </summary>
+    void Confirm( string key, Action action )
+    {
+        if ( _confirm == key )
+        {
+            _confirm = null;
+            action();
+        }
+        else
+        {
+            _confirm = key;
+        }
+
+        StateHasChanged();
+    }
+
+    string ConfirmLabel( string key, string label ) => _confirm == key ? "Подтвердить?" : label;
+
+
+    /// <summary>
+    /// Players by unit, in the order of units.json; inside a unit the highest rank first.
+    /// </summary>
+    static IEnumerable<Group> Groups( List<Soldier> soldiers )
+    {
+        var units = UnitCatalog.Units.ToList();
+
+        return soldiers
+            .GroupBy( x => x.UnitId ?? "" )
+            .Select( g =>
+            {
+                var unit = UnitCatalog.GetUnit( g.Key );
+                var order = unit is null ? int.MaxValue : units.IndexOf( unit );
+                var members = g.OrderByDescending( x => x.RankIndex ).ThenBy( x => x.CharacterNumber ).ToList();
+                return new Group( unit?.Name ?? "Без подразделения", order, members );
+            } )
+            .OrderBy( x => x.Order );
+    }
+
+    static string ServerTitle()
+    {
+        var name = Networking.ServerName;
+        return string.IsNullOrWhiteSpace( name ) ? "Military RP" : name;
+    }
+
+    static int MaxPlayers() => Networking.MaxPlayers > 0 ? Networking.MaxPlayers : 120;
+
+    static string PingText( Connection connection )
+    {
+        if ( connection is null ) return "";
+        if ( connection.IsHost ) return "хост";
+        return $"{connection.Ping:0} мс";
+    }
+
+    void Select( Soldier soldier )
+    {
+        GameMenus.SelectedNumber = GameMenus.SelectedNumber == soldier.CharacterNumber ? 0 : soldier.CharacterNumber;
+        _confirm = null;
+        _showTransfer = false;
+        StateHasChanged();
+    }
+
+    protected override void OnUpdate()
+    {
+        if ( Input.Pressed( "Score" ) )
+        {
+            GameMenus.ToggleScoreboard();
+            _confirm = null;
+            StateHasChanged();
+        }
+
+        // Esc closes whichever menu is open instead of opening the pause menu.
+        if ( GameMenus.AnyOpen && Input.EscapePressed )
+        {
+            Input.EscapePressed = false;
+            GameMenus.CloseAll();
+            StateHasChanged();
+        }
+    }
+
+    protected override int BuildHash()
+    {
+        var hash = new HashCode();
+        hash.Add( GameMenus.ScoreboardOpen );
+        if ( !GameMenus.ScoreboardOpen ) return hash.ToHashCode();
+
+        hash.Add( GameMenus.SelectedNumber );
+        hash.Add( _confirm );
+        hash.Add( _showTransfer );
+
+        foreach ( var s in Soldier.All )
+        {
+            hash.Add( s.CharacterNumber );
+            hash.Add( s.Nick );
+            hash.Add( s.UnitId );
+            hash.Add( s.RankId );
+            hash.Add( s.ServiceId );
+            hash.Add( s.StaffGroup );
+            hash.Add( s.Duty );
+            hash.Add( s.CharacterLevel );
+            hash.Add( s.UnitLevel );
+            hash.Add( s.GetComponent<SoldierHealth>()?.IsDead );
+
+            var connection = s.OwnerConnection;
+            if ( connection is not null )
+            {
+                hash.Add( (int)(connection.Ping / 10) );
+                hash.Add( Sandbox.Platform.VoiceChat.IsMuted( connection ) );
+            }
+        }
+
+        return hash.ToHashCode();
+    }
+}

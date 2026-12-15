@@ -1,0 +1,244 @@
+$panel: rgba( 18, 22, 16, 0.92 );
+$panel-light: rgba( 40, 46, 34, 0.9 );
+$accent: #b7c26a;
+$danger: #d9534f;
+$good: #7fbf6a;
+$text: #e8eadf;
+
+Scoreboard
+{
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	justify-content: center;
+	align-items: center;
+	font-family: Inter;
+	font-weight: 600;
+	color: $text;
+
+	&.open
+	{
+		// Takes the mouse: the cursor appears and clicks don't reach the weapon.
+		pointer-events: all;
+		background-color: rgba( 0, 0, 0, 0.35 );
+	}
+}
+
+i
+{
+	font-family: Material Icons;
+}
+
+.board
+{
+	flex-direction: column;
+	width: 1180px;
+	max-width: 94%;
+	height: 78%;
+	background-color: $panel;
+	border-top: 3px solid $accent;
+	border-radius: 4px;
+	box-shadow: 0 8px 32px rgba( 0, 0, 0, 0.6 );
+}
+
+.header
+{
+	flex-shrink: 0;
+	justify-content: space-between;
+	align-items: center;
+	padding: 14px 20px;
+	border-bottom: 1px solid rgba( 255, 255, 255, 0.08 );
+
+	.title { font-size: 24px; letter-spacing: 1px; }
+	.count { font-size: 16px; opacity: 0.8; }
+}
+
+.body
+{
+	flex-grow: 1;
+	min-height: 0;
+}
+
+.list
+{
+	flex-grow: 1;
+	flex-direction: column;
+	overflow-y: scroll;
+	padding: 8px 12px;
+}
+
+.group-header
+{
+	flex-shrink: 0;
+	justify-content: space-between;
+	margin-top: 10px;
+	padding: 4px 8px;
+	border-bottom: 1px solid rgba( 183, 194, 106, 0.4 );
+	color: $accent;
+	font-size: 15px;
+	text-transform: uppercase;
+	letter-spacing: 1px;
+}
+
+.row
+{
+	flex-shrink: 0;
+	align-items: center;
+	height: 34px;
+	padding: 0 8px;
+	font-size: 15px;
+	border-radius: 2px;
+	cursor: pointer;
+
+	&:hover { background-color: rgba( 255, 255, 255, 0.07 ); }
+	&.selected { background-color: rgba( 183, 194, 106, 0.22 ); }
+	&.me .nick { color: $accent; }
+	&.dead { opacity: 0.55; }
+
+	.num { width: 60px; color: $accent; }
+	.nick { flex-grow: 1; }
+	.rank { width: 190px; opacity: 0.9; }
+	.service { width: 170px; opacity: 0.7; }
+	.icons { width: 80px; justify-content: flex-end; }
+	.ping { width: 70px; justify-content: flex-end; font-size: 13px; opacity: 0.6; }
+
+	i { font-size: 18px; margin-left: 4px; }
+	.staff { color: $accent; }
+	.skull { color: $danger; }
+	.muted { color: $danger; }
+}
+
+.card
+{
+	flex-shrink: 0;
+	flex-direction: column;
+	width: 400px;
+	padding: 16px 18px;
+	background-color: $panel-light;
+	border-left: 1px solid rgba( 255, 255, 255, 0.08 );
+	overflow-y: scroll;
+}
+
+.card-header
+{
+	flex-shrink: 0;
+	justify-content: space-between;
+	color: $accent;
+	font-size: 13px;
+	letter-spacing: 2px;
+}
+
+.card-name
+{
+	flex-shrink: 0;
+	margin-top: 6px;
+	font-size: 26px;
+}
+
+.card-staff
+{
+	flex-shrink: 0;
+	color: $accent;
+	font-size: 14px;
+}
+
+.fields
+{
+	flex-shrink: 0;
+	flex-direction: column;
+	margin-top: 12px;
+
+	.field
+	{
+		justify-content: space-between;
+		padding: 4px 0;
+		border-bottom: 1px solid rgba( 255, 255, 255, 0.05 );
+		font-size: 14px;
+	}
+
+	.label { opacity: 0.6; }
+	.value { text-align: right; }
+	.good { color: $good; }
+	.bad { color: $danger; }
+	.muted-text { opacity: 0.5; }
+}
+
+.section-title
+{
+	flex-shrink: 0;
+	margin-top: 14px;
+	margin-bottom: 4px;
+	color: $accent;
+	font-size: 13px;
+	letter-spacing: 1px;
+	text-transform: uppercase;
+
+	&.clickable
+	{
+		cursor: pointer;
+		&:hover { color: $text; }
+	}
+}
+
+.actions
+{
+	flex-shrink: 0;
+	margin-top: 6px;
+
+	&.wrap { flex-wrap: wrap; }
+}
+
+.btn
+{
+	align-items: center;
+	margin: 0 6px 6px 0;
+	padding: 6px 10px;
+	background-color: rgba( 255, 255, 255, 0.08 );
+	border: 1px solid rgba( 255, 255, 255, 0.12 );
+	border-radius: 3px;
+	font-size: 14px;
+	cursor: pointer;
+
+	i { font-size: 16px; margin-right: 6px; }
+
+	&:hover { background-color: rgba( 183, 194, 106, 0.3 ); }
+	&:active { background-color: rgba( 183, 194, 106, 0.5 ); }
+
+	&.small { padding: 4px 8px; font-size: 13px; }
+
+	&.danger
+	{
+		border-color: rgba( 217, 83, 79, 0.5 );
+		&:hover { background-color: rgba( 217, 83, 79, 0.35 ); }
+	}
+
+	&.disabled
+	{
+		opacity: 0.4;
+		cursor: default;
+		&:hover { background-color: rgba( 255, 255, 255, 0.08 ); }
+	}
+}
+
+.reason
+{
+	flex-shrink: 0;
+	margin-top: 4px;
+	padding: 6px 10px;
+	background-color: rgba( 0, 0, 0, 0.35 );
+	border: 1px solid rgba( 255, 255, 255, 0.15 );
+	border-radius: 3px;
+	font-size: 14px;
+	color: $text;
+}
+
+.footer
+{
+	flex-shrink: 0;
+	justify-content: center;
+	padding: 8px;
+	font-size: 13px;
+	opacity: 0.6;
+	border-top: 1px solid rgba( 255, 255, 255, 0.08 );
+}

@@ -407,6 +407,18 @@
           "__guid": "42a4a875-8c6d-4f56-83d0-45285e70ddb3",
           "__enabled": true,
           "Flags": 0
+        },
+        {
+          "__type": "MilitaryRP.ArmoryMenu",
+          "__guid": "5d0f3c51-7a52-4c8e-9b0e-2f6b1e8a4c17",
+          "__enabled": true,
+          "Flags": 0
+        },
+        {
+          "__type": "MilitaryRP.Scoreboard",
+          "__guid": "c3a8e2d4-1b6f-4e0a-8d57-93f04b2c6e81",
+          "__enabled": true,
+          "Flags": 0
         }
       ],
       "Children": []
@@ -443,8 +455,7 @@
           "Flags": 0,
           "Title": "Оружейная",
           "WeaponIds": [],
-          "UnitIds": [],
-          "Cooldown": 3
+          "UnitIds": []
         }
       ],
       "Children": []
@@ -481,8 +492,7 @@
           "Flags": 0,
           "Title": "Оружейная",
           "WeaponIds": [],
-          "UnitIds": [],
-          "Cooldown": 3
+          "UnitIds": []
         }
       ],
       "Children": []
