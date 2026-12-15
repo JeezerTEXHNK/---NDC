@@ -109,7 +109,9 @@ public static class AdminCommands
 
 		var log = $"{caller?.DisplayName} изменил: {before} → {target}";
 		Log.Info( $"[MilitaryRP] {log}" );
-		Reply( caller, log );
+
+		// The host already sees the line above in its own console.
+		if ( caller != Connection.Local ) Reply( caller, log );
 	}
 
 	[Rpc.Host]
