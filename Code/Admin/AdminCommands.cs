@@ -204,6 +204,12 @@ public static class AdminCommands
 	[ConCmd( "mrp_bots_clear" )]
 	public static void BotsClearCmd() => RequestClearBots();
 
+	/// <summary>
+	/// mrp_gag 53 600 — no chat for 10 minutes (only /a to the administration); mrp_gag 53 0 lifts it.
+	/// </summary>
+	[ConCmd( "mrp_gag" )]
+	public static void GagCmd( int number, int seconds = 600 ) => RequestGag( number, seconds );
+
 	[ConCmd( "mrp_spectate" )]
 	public static void SpectateCmd( int number = 0 )
 	{
@@ -693,6 +699,32 @@ public static class AdminCommands
 	public static void RequestBot( string unitId )
 	{
 		var caller = Rpc.Caller;
+
+		// In front of whoever asked, so it's easy to find.
+		var admin = Soldier.FindByConnection( caller );
+		var position = admin.IsValid() ? admin.WorldPosition + admin.WorldRotation.Forward * 80f : (Vector3?)null;
+
+		SpawnBotFor( caller, unitId, position );
+	}
+
+	/// <summary>
+	/// A bot where the event master is looking (radial menu → ОПФОР).
+	/// </summary>
+	[Rpc.Host]
+	public static void RequestBotAt( string unitId, Vector3 position )
+	{
+		var caller = Rpc.Caller;
+		var admin = Soldier.FindByConnection( caller );
+
+		// Points far from the caller are not believed: put the bot in front of him instead.
+		if ( admin.IsValid() && position.Distance( admin.WorldPosition ) > 6000f )
+			position = admin.WorldPosition + admin.WorldRotation.Forward * 80f;
+
+		SpawnBotFor( caller, unitId, position + Vector3.Up * 4f );
+	}
+
+	static void SpawnBotFor( Connection caller, string unitId, Vector3? position )
+	{
 		if ( !AdminSystem.IsEventMaster( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
 
 		if ( UnitCatalog.GetUnit( unitId ) is null ) { Reply( caller, $"Нет подразделения '{unitId}' (список: mrp_units)" ); return; }
@@ -700,12 +732,41 @@ public static class AdminCommands
 		var bot = GameManager.Instance?.SpawnBot( unitId );
 		if ( bot is null ) { Reply( caller, "Не удалось создать бота" ); return; }
 
-		// Put it in front of whoever asked, so it's easy to find.
-		var admin = Soldier.FindByConnection( caller );
-		if ( admin.IsValid() )
-			bot.TeleportTo( admin.WorldPosition + admin.WorldRotation.Forward * 80f, admin.WorldRotation * Rotation.FromYaw( 180 ) );
+		if ( position is { } pos )
+		{
+			// Facing whoever asked.
+			var admin = Soldier.FindByConnection( caller );
+			var facing = admin.IsValid()
+				? Rotation.LookAt( (admin.WorldPosition - pos).WithZ( 0 ) )
+				: bot.WorldRotation;
+			bot.TeleportTo( pos, facing );
+		}
 
 		Audit( caller, $"{caller?.DisplayName} создал бота {bot}" );
+	}
+
+	[Rpc.Host]
+	public static void RequestGag( int number, int seconds )
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsEventMaster( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var target = Soldier.FindByNumber( number );
+		if ( target is null || target.SteamIdValue == 0 ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		seconds = Math.Max( seconds, 0 );
+		ChatSystem.Gag( target.SteamIdValue, seconds );
+
+		if ( seconds > 0 )
+		{
+			Notify.Send( target.OwnerConnection, $"Вам запрещено писать в чат на {Police.FormatTime( seconds )} (можно только /a)" );
+			Audit( caller, $"{caller?.DisplayName} запретил чат {target} на {Police.FormatTime( seconds )}" );
+		}
+		else
+		{
+			Notify.Send( target.OwnerConnection, "Запрет чата снят" );
+			Audit( caller, $"{caller?.DisplayName} снял запрет чата с {target}" );
+		}
 	}
 
 	[Rpc.Host]

@@ -7,7 +7,7 @@ namespace MilitaryRP;
 ///  - saves records periodically and when the player leaves.
 /// </summary>
 [Title( "Game Manager" ), Category( "Military RP" ), Icon( "hub" )]
-public sealed class GameManager : Component, Component.INetworkListener
+public sealed class GameManager : Component, Component.INetworkListener, IChatEvent
 {
 	public static GameManager Instance { get; private set; }
 
@@ -55,7 +55,13 @@ public sealed class GameManager : Component, Component.INetworkListener
 		UnitCatalog.Load();
 		WeaponCatalog.Load();
 		ProgressionCatalog.Load();
+		CommsConfig.Load();
 	}
+
+	/// <summary>
+	/// Chat typed in the engine's chat box (Enter): routed into RP channels on the host.
+	/// </summary>
+	void IChatEvent.OnChatMessage( ChatMessageEvent e ) => ChatSystem.OnChatMessage( e );
 
 	protected override void OnDestroy()
 	{
