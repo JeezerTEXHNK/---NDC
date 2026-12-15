@@ -19,6 +19,9 @@ public static class Loadout
 	{
 		if ( !Networking.IsHost || def is null ) return false;
 
+		// Cuffed or in the cell: no weapons.
+		if ( soldier is null || soldier.IsRestrained ) return false;
+
 		var inventory = InventoryOf( soldier );
 		if ( !inventory.IsValid() ) return false;
 

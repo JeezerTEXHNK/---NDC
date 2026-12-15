@@ -82,8 +82,13 @@ public static class WeaponCatalog
 
 	static void Validate( WeaponDefinition weapon )
 	{
-		if ( string.IsNullOrEmpty( weapon.WorldModel ) || GameObject.GetPrefab( weapon.WorldModel ) is null )
+		// Equipment may have no model at all.
+		var needsModel = !weapon.IsEquipment || !string.IsNullOrEmpty( weapon.WorldModel );
+		if ( needsModel && (string.IsNullOrEmpty( weapon.WorldModel ) || GameObject.GetPrefab( weapon.WorldModel ) is null) )
 			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': world model '{weapon.WorldModel}' not found." );
+
+		if ( weapon.IsEquipment && weapon.Kind is not (Equipment.Medkit or Equipment.AmmoPack or Equipment.Handcuffs) )
+			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': unknown Kind '{weapon.Kind}' (medkit, ammo_pack, handcuffs)." );
 
 		if ( weapon.FirstPersonOffset is { Count: > 0 and not 3 } )
 			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': FirstPersonOffset needs 3 numbers [forward, left, up]." );

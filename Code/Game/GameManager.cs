@@ -155,6 +155,7 @@ public sealed class GameManager : Component, Component.INetworkListener
 		if ( !Networking.IsHost || Store is null ) return;
 
 		Progression.Tick();
+		Police.Tick();
 
 		if ( _sinceAutoSave >= AutoSaveInterval )
 		{
@@ -240,6 +241,9 @@ public sealed class GameManager : Component, Component.INetworkListener
 		player.GetComponent<SoldierHealth>().Revive();
 		Loadout.GiveSpawnLoadout( soldier );
 
+		// Left the server while arrested: straight back into the cell.
+		Police.PutInCell( soldier );
+
 		return soldier;
 	}
 
@@ -316,6 +320,14 @@ public sealed class GameManager : Component, Component.INetworkListener
 	public void Respawn( Soldier soldier )
 	{
 		if ( !Networking.IsHost || !soldier.IsValid() ) return;
+
+		// Arrested soldiers come back in the cell, without weapons.
+		if ( soldier.Record is { ArrestSecondsLeft: > 0 } )
+		{
+			soldier.GetComponent<SoldierHealth>()?.Revive();
+			Police.PutInCell( soldier );
+			return;
+		}
 
 		var spawn = PickSpawn();
 		soldier.TeleportTo( spawn.Position, spawn.Rotation );

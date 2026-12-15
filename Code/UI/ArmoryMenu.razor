@@ -117,6 +117,7 @@
         var soldier = Soldier.Local;
         if ( !armory.IsValid() || !soldier.IsValid()
              || soldier.GetComponent<SoldierHealth>() is { IsDead: true }
+             || soldier.IsRestrained
              || soldier.WorldPosition.Distance( armory.WorldPosition ) > Armory.MaxUseDistance )
         {
             GameMenus.CloseArmory();

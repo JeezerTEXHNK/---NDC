@@ -30,6 +30,22 @@ public sealed class CombatSettings
 	/// Can soldiers of the same unit hurt each other.
 	/// </summary>
 	public bool FriendlyFire { get; set; } = true;
+
+	/// <summary>
+	/// Members of these units may send a handcuffed soldier to the detention cell (изолятор).
+	/// </summary>
+	public List<string> PoliceUnits { get; set; } = new() { "military_police" };
+
+	/// <summary>
+	/// Longest arrest the military police may give, minutes. Administration: <see cref="AdminMaxArrestMinutes"/>.
+	/// </summary>
+	public int PoliceMaxArrestMinutes { get; set; } = 30;
+	public int AdminMaxArrestMinutes { get; set; } = 1440;
+
+	/// <summary>
+	/// Walking and running speed of a handcuffed soldier.
+	/// </summary>
+	public float CuffedSpeed { get; set; } = 70;
 }
 
 /// <summary>
@@ -40,6 +56,25 @@ public sealed class WeaponDefinition
 {
 	public string Id { get; set; }
 	public string Name { get; set; }
+
+	/// <summary>
+	/// Empty for a firearm. Equipment: "medkit" (ЛКМ heals the soldier you look at, ПКМ yourself),
+	/// "ammo_pack" (ЛКМ refills the ammo of the soldier you look at), "handcuffs" (ЛКМ cuff, ПКМ uncuff).
+	/// For equipment ClipSize is the number of uses (0 = unlimited), refilled at the armory.
+	/// </summary>
+	public string Kind { get; set; }
+
+	/// <summary>
+	/// Equipment: health restored (medkit). Unused by firearms.
+	/// </summary>
+	public float Amount { get; set; }
+
+	/// <summary>
+	/// Equipment: how far the target may be.
+	/// </summary>
+	public float UseRange { get; set; } = 120;
+
+	public bool IsEquipment => !string.IsNullOrEmpty( Kind );
 
 	/// <summary>
 	/// Hotbar slot, starting at 1 (keys 1..6).

@@ -173,6 +173,34 @@
                             }
                         }
 
+                        @if ( CanPolice( me ) && target != me )
+                        {
+                            <div class="section-title">Задержание</div>
+                            @if ( target.IsArrested )
+                            {
+                                <div class="muted-line">Под арестом ещё @ArrestTime( target.ArrestSecondsLeft ): @target.ArrestReason</div>
+                                <div class="actions wrap">
+                                    <div class="btn" onclick=@(() => AdminCommands.RequestRelease( target.CharacterNumber ))><i>lock_open</i>Освободить</div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="muted-line">@(target.IsCuffed ? "В наручниках" : "Без наручников: военная полиция может арестовать только задержанного")</div>
+                                <TextEntry class="reason" Value:bind=@_arrestReason Placeholder="Причина ареста" MaxLength=@(120) />
+                                <div class="actions wrap">
+                                    @foreach ( var minutes in ArrestOptions( me ) )
+                                    {
+                                        var m = minutes;
+                                        <div class="btn small danger" onclick=@(() => Confirm( $"arrest:{m}", () => AdminCommands.RequestArrest( target.CharacterNumber, m, _arrestReason ) ))><i>lock</i>@ConfirmLabel( $"arrest:{m}", $"Арест {m} мин" )</div>
+                                    }
+                                    @if ( target.IsCuffed )
+                                    {
+                                        <div class="btn small" onclick=@(() => AdminCommands.RequestUncuff( target.CharacterNumber ))><i>link_off</i>Снять наручники</div>
+                                    }
+                                </div>
+                            }
+                        }
+
                         @if ( me.IsValid() && me.IsStaffEventMaster )
                         {
                             var n = target.CharacterNumber;
@@ -184,6 +212,7 @@
                                 {
                                     <div class="btn" onclick=@(() => AdminCommands.RequestGoto( n ))><i>login</i>Телепорт к нему</div>
                                     <div class="btn" onclick=@(() => AdminCommands.RequestBring( n ))><i>call_received</i>Призвать</div>
+                                    <div class="btn" onclick=@(() => Spectator.Start( n ))><i>visibility</i>Следить</div>
                                 }
                                 <div class="btn" onclick=@(() => AdminCommands.RequestReturn( n ))><i>undo</i>Вернуть</div>
                                 <div class="btn" onclick=@(() => AdminCommands.RequestRespawn( n ))><i>restart_alt</i>Респавн</div>
@@ -236,6 +265,8 @@
     string _section;
 
     string _awardReason = "";
+
+    string _arrestReason = "";
 
     record Group( string Title, int Order, List<Soldier> Members );
 
@@ -319,6 +350,23 @@
     /// Administration, or the soldier's commander: an officer of the same unit with a higher rank.
     /// A guess for the UI only, the host checks again.
     /// </summary>
+    /// <summary>
+    /// Staff and military police see the arrest section. A guess for the UI, the host checks again.
+    /// </summary>
+    static bool CanPolice( Soldier me ) => me.IsValid() && (me.IsStaffEventMaster || me.IsPolice);
+
+    /// <summary>
+    /// Arrest lengths to offer: police are limited by the config, staff get longer ones.
+    /// </summary>
+    static IEnumerable<int> ArrestOptions( Soldier me )
+    {
+        var rules = WeaponCatalog.Combat;
+        var max = me.IsStaffEventMaster ? rules.AdminMaxArrestMinutes : rules.PoliceMaxArrestMinutes;
+        return new[] { 5, 15, 30, 60, 180 }.Where( x => x <= max );
+    }
+
+    static string ArrestTime( int seconds ) => $"{seconds / 60}:{seconds % 60:00}";
+
     static bool CanCommand( Soldier me, Soldier target )
     {
         if ( !me.IsValid() || !target.IsValid() ) return false;
@@ -393,6 +441,7 @@
         _confirm = null;
         _section = null;
         _awardReason = "";
+        _arrestReason = "";
         StateHasChanged();
     }
 
@@ -440,6 +489,8 @@
             hash.Add( s.Kills );
             hash.Add( s.Deaths );
             hash.Add( s.AwardIds );
+            hash.Add( s.IsCuffed );
+            hash.Add( s.ArrestSecondsLeft );
             hash.Add( s.GetComponent<SoldierHealth>()?.IsDead );
 
             var connection = s.OwnerConnection;

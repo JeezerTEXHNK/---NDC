@@ -110,7 +110,7 @@
       "Name": "Plane",
       "Position": "0,0,0",
       "Rotation": "0,0,0,1",
-      "Scale": "4,6,1",
+      "Scale": "8,8,1",
       "Tags": "",
       "Enabled": true,
       "NetworkMode": 2,
@@ -419,6 +419,35 @@
           "__guid": "c3a8e2d4-1b6f-4e0a-8d57-93f04b2c6e81",
           "__enabled": true,
           "Flags": 0
+        }
+      ],
+      "Children": []
+    },
+    {
+      "__guid": "9a1d6c2e-4b7f-4f83-a2d5-61e0c7b3f4a9",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "Jail",
+      "Position": "-250,250,0",
+      "Rotation": "0,0,0,1",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "MilitaryRP.Jail",
+          "__guid": "e4b8f1a3-7c25-4d96-b0e2-3f9a6d1c8b57",
+          "__enabled": true,
+          "Flags": 0,
+          "Size": "200,200,128",
+          "BuildWalls": true,
+          "WallThickness": 8,
+          "WallColor": "0.42,0.44,0.4,1"
         }
       ],
       "Children": []

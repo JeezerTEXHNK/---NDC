@@ -54,18 +54,37 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 			: DefaultFirstPersonOffset( def.HoldType );
 		HoldType = def.HoldType;
 
-		UsesAmmo = true;
-		UsesClips = def.ClipSize > 0;
-		ClipMaxSize = Math.Max( def.ClipSize, 1 );
-		StartingAmmo = Math.Max( def.ReserveAmmo, 0 );
-		PrimaryAmmoType = string.IsNullOrEmpty( def.AmmoType ) ? null : ResourceLibrary.Get<BaseAmmoResource>( def.AmmoType );
+		if ( def.IsEquipment )
+		{
+			// Uses are the "magazine"; there is no reserve and no reloading, the armory refills it.
+			UsesAmmo = def.ClipSize > 0;
+			UsesClips = true;
+			ClipMaxSize = Math.Max( def.ClipSize, 1 );
+			StartingAmmo = 0;
+			PrimaryAmmoType = null;
 
-		PrimaryDelay = Math.Max( def.Delay, 0.03f );
-		PrimaryAutomatic = def.Automatic;
-		DeployTime = def.DeployTime;
-		ReloadTime = def.ReloadTime;
-		IncrementalReloading = def.IncrementalReload;
-		AutoReload = true;
+			PrimaryDelay = Math.Max( def.Delay, 0.3f );
+			SecondaryDelay = PrimaryDelay;
+			PrimaryAutomatic = false;
+			SecondaryAutomatic = false;
+			DeployTime = def.DeployTime;
+			AutoReload = false;
+		}
+		else
+		{
+			UsesAmmo = true;
+			UsesClips = def.ClipSize > 0;
+			ClipMaxSize = Math.Max( def.ClipSize, 1 );
+			StartingAmmo = Math.Max( def.ReserveAmmo, 0 );
+			PrimaryAmmoType = string.IsNullOrEmpty( def.AmmoType ) ? null : ResourceLibrary.Get<BaseAmmoResource>( def.AmmoType );
+
+			PrimaryDelay = Math.Max( def.Delay, 0.03f );
+			PrimaryAutomatic = def.Automatic;
+			DeployTime = def.DeployTime;
+			ReloadTime = def.ReloadTime;
+			IncrementalReloading = def.IncrementalReload;
+			AutoReload = true;
+		}
 
 		AttackSound = string.IsNullOrEmpty( def.AttackSound ) ? null : ResourceLibrary.Get<SoundEvent>( def.AttackSound );
 		DryFireSound = string.IsNullOrEmpty( def.DryFireSound ) ? null : ResourceLibrary.Get<SoundEvent>( def.DryFireSound );
@@ -144,10 +163,125 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 		return !inventory.Items.OfType<MilitaryWeapon>().Any( x => x != this && x.WeaponId == WeaponId );
 	}
 
+	/// <summary>
+	/// The soldier carrying this weapon, if any.
+	/// </summary>
+	public Soldier HolderSoldier => Holder?.GameObject?.GetComponent<Soldier>();
+
+	/// <summary>
+	/// Medkit, ammo pack, handcuffs: no bullets, the attack buttons use it on someone.
+	/// </summary>
+	public bool IsEquipment => Definition?.IsEquipment ?? false;
+
+	/// <summary>
+	/// Uses left, or -1 when unlimited.
+	/// </summary>
+	public int UsesLeft => IsEquipment && UsesAmmo ? Clip1 : -1;
+
 	public override bool CanPrimaryAttack()
 	{
 		if ( HolderHealth is { IsDead: true } ) return false;
+		if ( HolderSoldier is { IsRestrained: true } ) return false;
 		return base.CanPrimaryAttack();
+	}
+
+	public override bool CanSecondaryAttack()
+	{
+		if ( !IsEquipment ) return base.CanSecondaryAttack();
+		if ( HolderHealth is { IsDead: true } ) return false;
+		if ( HolderSoldier is { IsRestrained: true } ) return false;
+		if ( NextSecondaryFire > 0 ) return false;
+		return HasPrimaryAmmo();
+	}
+
+	public override bool CanReload() => !IsEquipment && base.CanReload();
+
+	public override void PrimaryAttack()
+	{
+		if ( !IsEquipment )
+		{
+			base.PrimaryAttack();
+			return;
+		}
+
+		UseEquipment( false );
+	}
+
+	public override void SecondaryAttack()
+	{
+		if ( IsEquipment ) UseEquipment( true );
+	}
+
+	// ---------- equipment ----------
+
+	/// <summary>
+	/// Owning client: find who we're looking at and ask the host to use the item on him.
+	/// </summary>
+	void UseEquipment( bool secondary )
+	{
+		var def = Definition;
+		var user = HolderSoldier;
+		if ( def is null || !user.IsValid() ) return;
+
+		Soldier target;
+		if ( Equipment.TargetsSelf( def.Kind, secondary ) )
+		{
+			target = user;
+		}
+		else
+		{
+			target = FindTarget( def.UseRange );
+			if ( !target.IsValid() )
+			{
+				Notify.Local( "Наведитесь на бойца рядом" );
+				return;
+			}
+		}
+
+		RequestUse( target.CharacterNumber, secondary );
+	}
+
+	/// <summary>
+	/// The soldier under the crosshair within <paramref name="range"/>, ignoring our own body.
+	/// </summary>
+	Soldier FindTarget( float range )
+	{
+		var tr = Scene.Trace.Ray( AimRay, range )
+			.IgnoreGameObjectHierarchy( Holder?.GameObject ?? GameObject )
+			.WithoutTags( "trigger", "playerclip" )
+			.Radius( 6 )
+			.UseHitboxes()
+			.Run();
+
+		return tr.Hit ? tr.GameObject?.Root?.GetComponent<Soldier>() : null;
+	}
+
+	TimeSince _sinceHostUse = 10;
+
+	[Rpc.Host]
+	void RequestUse( int targetNumber, bool secondary )
+	{
+		// Only the soldier who carries the item may use it.
+		if ( Rpc.Caller != Network.Owner ) return;
+		if ( _sinceHostUse < PrimaryDelay * 0.7f ) return;
+		_sinceHostUse = 0;
+
+		var user = HolderSoldier;
+		if ( !user.IsValid() || HolderHealth is { IsDead: true } || user.IsRestrained ) return;
+		if ( UsesAmmo && Clip1 <= 0 ) return;
+
+		var def = Definition;
+		var target = Soldier.FindByNumber( targetNumber );
+		if ( def is null || !target.IsValid() ) return;
+
+		if ( target != user && target.WorldPosition.Distance( user.WorldPosition ) > def.UseRange + 80f )
+		{
+			Notify.Send( Rpc.Caller, "Слишком далеко" );
+			return;
+		}
+
+		if ( Equipment.Use( def, user, target, secondary ) && UsesAmmo )
+			Clip1 = Math.Max( 0, Clip1 - 1 );
 	}
 
 	/// <summary>
@@ -208,6 +342,15 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 	public override void DrawCrosshair( Painter painter, Vector2 center )
 	{
 		using var scope = painter.Scope();
+
+		if ( IsEquipment )
+		{
+			// A ring: "use on someone", not "shoot".
+			painter.Fill = Color.Transparent;
+			painter.Stroke = new Stroke( CanPrimaryAttack() ? CrosshairCanShoot : CrosshairNoShoot, 1.5f );
+			painter.Circle( center, 6f );
+			return;
+		}
 
 		painter.Fill = CanPrimaryAttack() ? CrosshairCanShoot : CrosshairNoShoot;
 		painter.Stroke = Stroke.None;

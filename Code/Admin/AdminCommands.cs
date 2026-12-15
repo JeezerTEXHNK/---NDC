@@ -180,6 +180,28 @@ public static class AdminCommands
 	[ConCmd( "mrp_setlevel" )]
 	public static void SetLevelCmd( int number, int level ) => RequestSetLevel( number, level );
 
+	/// <summary>
+	/// mrp_arrest 53 15 "нарушение устава" — to the detention cell for 15 minutes.
+	/// </summary>
+	[ConCmd( "mrp_arrest" )]
+	public static void ArrestCmd( int number, int minutes, string reason = "" ) => RequestArrest( number, minutes, reason );
+
+	[ConCmd( "mrp_unarrest" )]
+	public static void UnarrestCmd( int number ) => RequestRelease( number );
+
+	[ConCmd( "mrp_uncuff" )]
+	public static void UncuffCmd( int number ) => RequestUncuff( number );
+
+	/// <summary>
+	/// mrp_spectate 53 — watch a player (Esc to stop); mrp_spectate 0 stops.
+	/// </summary>
+	[ConCmd( "mrp_spectate" )]
+	public static void SpectateCmd( int number = 0 )
+	{
+		if ( number == 0 ) Spectator.Stop();
+		else Spectator.Start( number );
+	}
+
 	// ---------- host RPCs ----------
 
 	[Rpc.Host]
@@ -607,6 +629,53 @@ public static class AdminCommands
 		Progression.SetLevel( target, level );
 		Audit( caller, $"{caller?.DisplayName} установил уровень {target.CharacterLevel} → {target}" );
 	}
+
+	[Rpc.Host]
+	public static void RequestArrest( int number, int minutes, string reason )
+	{
+		var caller = Rpc.Caller;
+		var target = Soldier.FindByNumber( number );
+		if ( target?.Record is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		var error = Police.CheckArrest( caller, target, minutes );
+		if ( error is not null ) { Reply( caller, $"Отказано: {error}" ); return; }
+
+		var by = Soldier.FindByConnection( caller )?.ToString() ?? caller?.DisplayName ?? "консоль";
+		Police.Arrest( target, minutes, reason, by );
+		Audit( caller, $"{caller?.DisplayName} арестовал {target} на {minutes} мин: {target.ArrestReason}" );
+	}
+
+	[Rpc.Host]
+	public static void RequestRelease( int number )
+	{
+		var caller = Rpc.Caller;
+		if ( !CanPolice( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var target = Soldier.FindByNumber( number );
+		if ( target?.Record is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+		if ( target.Record.ArrestSecondsLeft <= 0 ) { Reply( caller, $"{target.Nick} не под арестом" ); return; }
+
+		Police.Release( target, caller?.DisplayName );
+		Audit( caller, $"{caller?.DisplayName} освободил {target}" );
+	}
+
+	[Rpc.Host]
+	public static void RequestUncuff( int number )
+	{
+		var caller = Rpc.Caller;
+		if ( !CanPolice( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var target = Soldier.FindByNumber( number );
+		if ( target is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		Police.Uncuff( Soldier.FindByConnection( caller ), target );
+	}
+
+	/// <summary>
+	/// Administration, event masters and the military police.
+	/// </summary>
+	static bool CanPolice( Connection caller )
+		=> AdminSystem.IsEventMaster( caller ) || (Soldier.FindByConnection( caller )?.IsPolice ?? false);
 
 	// ---------- replies ----------
 

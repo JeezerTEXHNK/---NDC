@@ -73,7 +73,7 @@ public sealed class Armory : Component, Component.IPressable
 	bool IPressable.CanPress( IPressable.Event e )
 	{
 		var soldier = e.Source?.GetComponent<Soldier>();
-		return soldier.IsValid() && soldier.GetComponent<SoldierHealth>() is not { IsDead: true };
+		return soldier.IsValid() && !soldier.IsRestrained && soldier.GetComponent<SoldierHealth>() is not { IsDead: true };
 	}
 
 	bool IPressable.Press( IPressable.Event e )
@@ -134,6 +134,7 @@ public sealed class Armory : Component, Component.IPressable
 		if ( !soldier.IsValid() ) return null;
 
 		if ( soldier.GetComponent<SoldierHealth>() is { IsDead: true } ) return null;
+		if ( soldier.IsRestrained ) return null;
 
 		// Allow some slack: the player may have moved a bit since the menu was opened.
 		if ( soldier.WorldPosition.Distance( WorldPosition ) > MaxUseDistance + 50f )
