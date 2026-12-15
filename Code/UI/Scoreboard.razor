@@ -101,14 +101,13 @@
                             </div>
                         }
 
-                        var transfers = TransferTargets( me, target ).ToList();
-                        @if ( transfers.Count > 0 )
+                        @if ( TransferTargets( me, target ).Any() )
                         {
                             <div class="section-title clickable" onclick=@ToggleTransfer>Перевод @(_showTransfer ? "▲" : "▼")</div>
                             @if ( _showTransfer )
                             {
                                 <div class="actions wrap">
-                                    @foreach ( var t in transfers )
+                                    @foreach ( var t in TransferTargets( me, target ) )
                                     {
                                         <div class="btn small" onclick=@(() => AdminCommands.RequestAssign( target.CharacterNumber, t.UnitId, t.UnitId == target.UnitId ? target.RankId : "", t.ServiceId ?? "" ))>@t.Label</div>
                                     }
