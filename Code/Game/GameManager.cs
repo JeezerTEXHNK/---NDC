@@ -1,0 +1,265 @@
+namespace MilitaryRP;
+
+/// <summary>
+/// Put one of these in the startup scene. On the host it:
+///  - loads (or creates) the player's record when they join,
+///  - spawns their soldier,
+///  - saves records periodically and when the player leaves.
+/// </summary>
+[Title( "Game Manager" ), Category( "Military RP" ), Icon( "hub" )]
+public sealed class GameManager : Component, Component.INetworkListener
+{
+	public static GameManager Instance { get; private set; }
+
+	/// <summary>
+	/// Optional player prefab. When empty, a default player (PlayerController + citizen body) is built in code.
+	/// </summary>
+	[Property] public GameObject PlayerPrefab { get; set; }
+
+	/// <summary>
+	/// Seconds between automatic saves of all online players.
+	/// </summary>
+	[Property] public float AutoSaveInterval { get; set; } = 60f;
+
+	/// <summary>
+	/// Start a lobby automatically when the scene is played in the editor.
+	/// </summary>
+	[Property] public bool StartServerOnPlay { get; set; } = true;
+
+	public IPlayerStore Store { get; private set; }
+
+	TimeSince _sinceAutoSave;
+	readonly Dictionary<Guid, TimeSince> _sessionStart = new();
+
+	/// <summary>
+	/// Records of players currently online (host only), so they can still be saved
+	/// when the scene shuts down and the player objects are already gone.
+	/// </summary>
+	readonly Dictionary<long, PlayerRecord> _online = new();
+
+	/// <summary>
+	/// Soldier spawned for each connection (host only). Looked up by connection id because
+	/// on disconnect the connection may already be gone from Connection.All.
+	/// </summary>
+	readonly Dictionary<Guid, Soldier> _soldiers = new();
+
+	protected override void OnAwake()
+	{
+		Instance = this;
+		UnitCatalog.Load();
+	}
+
+	protected override void OnDestroy()
+	{
+		// Scene is closing (server shutdown, or Stop in the editor): save everyone.
+		if ( Store is not null )
+		{
+			foreach ( var record in _online.Values )
+			{
+				record.LastSeenUtc = DateTime.UtcNow;
+				Store.Save( record );
+			}
+		}
+
+		if ( Instance == this ) Instance = null;
+	}
+
+	protected override async Task OnLoad()
+	{
+		if ( Scene.IsEditor ) return;
+
+		if ( StartServerOnPlay && !Networking.IsActive )
+		{
+			LoadingScreen.Title = "Создание сервера";
+			await Task.DelayRealtimeSeconds( 0.1f );
+			Networking.CreateLobby( new() );
+		}
+	}
+
+	protected override void OnStart()
+	{
+		if ( Networking.IsHost ) EnsureHostInitialized();
+	}
+
+	/// <summary>
+	/// Host-only setup. Called lazily because a client can become active before OnStart has run.
+	/// </summary>
+	void EnsureHostInitialized()
+	{
+		if ( Store is not null ) return;
+
+		Store = new LocalPlayerStore();
+		AdminSystem.Load();
+		_sinceAutoSave = 0;
+	}
+
+	/// <summary>
+	/// Called on the host when a client has fully loaded and is ready to play.
+	/// </summary>
+	void INetworkListener.OnActive( Connection channel )
+	{
+		Log.Info( $"[MilitaryRP] {channel.DisplayName} ({channel.SteamId}) joined" );
+		EnsureHostInitialized();
+
+		var record = LoadOrCreateRecord( channel );
+		_sessionStart[channel.Id] = 0;
+		_online[record.SteamId] = record;
+
+		_soldiers[channel.Id] = SpawnSoldier( channel, record );
+	}
+
+	/// <summary>
+	/// Called on the host when a client leaves.
+	/// </summary>
+	void INetworkListener.OnDisconnected( Connection channel )
+	{
+		_soldiers.Remove( channel.Id, out var soldier );
+
+		if ( soldier.IsValid() && soldier.Record is not null )
+		{
+			SaveSoldier( soldier, channel );
+		}
+
+		_sessionStart.Remove( channel.Id );
+		_online.Remove( channel.SteamId.Value );
+
+		if ( soldier.IsValid() ) soldier.GameObject.Destroy();
+	}
+
+	protected override void OnFixedUpdate()
+	{
+		if ( !Networking.IsHost || Store is null ) return;
+
+		if ( _sinceAutoSave >= AutoSaveInterval )
+		{
+			_sinceAutoSave = 0;
+			SaveAll();
+		}
+	}
+
+	PlayerRecord LoadOrCreateRecord( Connection channel )
+	{
+		var steamId = channel.SteamId.Value;
+		var record = Store.Load( steamId );
+
+		if ( record is null )
+		{
+			var unit = UnitCatalog.DefaultUnit;
+			record = new PlayerRecord
+			{
+				SteamId = steamId,
+				CharacterNumber = Store.AllocateCharacterNumber(),
+				Nick = channel.DisplayName,
+				UnitId = unit?.Id,
+				RankId = UnitCatalog.GetStartRank( unit )?.Id,
+				FirstJoinUtc = DateTime.UtcNow,
+			};
+
+			Log.Info( $"[MilitaryRP] New player {record.Nick}, number {record.CharacterNumber:0000}" );
+		}
+
+		FixRecord( record );
+		record.LastSeenUtc = DateTime.UtcNow;
+		Store.Save( record );
+		return record;
+	}
+
+	/// <summary>
+	/// Repairs records that point at units/ranks that were removed or renamed in the config.
+	/// </summary>
+	static void FixRecord( PlayerRecord record )
+	{
+		var unit = UnitCatalog.GetUnit( record.UnitId );
+		if ( unit is null )
+		{
+			unit = UnitCatalog.DefaultUnit;
+			record.UnitId = unit?.Id;
+			record.RankId = null;
+			record.ServiceId = null;
+		}
+
+		if ( UnitCatalog.GetRank( unit, record.RankId ) is null )
+			record.RankId = UnitCatalog.GetStartRank( unit )?.Id;
+
+		if ( unit is not null && unit.HasServices && unit.GetService( record.ServiceId ) is null )
+			record.ServiceId = unit.Services[0].Id;
+
+		if ( unit is not null && !unit.HasServices )
+			record.ServiceId = null;
+
+		record.GetUnitProgress( record.UnitId );
+	}
+
+	Soldier SpawnSoldier( Connection channel, PlayerRecord record )
+	{
+		var spawn = PickSpawn();
+		var player = PlayerPrefab.IsValid()
+			? PlayerPrefab.Clone( spawn, name: $"Soldier - {record.Nick}" )
+			: CreateDefaultPlayer( spawn, $"Soldier - {record.Nick}" );
+
+		var soldier = player.GetOrAddComponent<Soldier>();
+		soldier.ApplyRecord( record );
+
+		player.NetworkSpawn( channel );
+		return soldier;
+	}
+
+	static GameObject CreateDefaultPlayer( Transform spawn, string name )
+	{
+		var go = new GameObject( true, name );
+		go.WorldTransform = spawn.WithScale( 1 );
+
+		var controller = go.AddComponent<PlayerController>();
+		controller.CreateBodyRenderer();
+
+		return go;
+	}
+
+	Transform PickSpawn()
+	{
+		var points = Scene.GetAllComponents<SpawnPoint>().ToArray();
+		if ( points.Length == 0 )
+			return WorldTransform;
+
+		return Random.Shared.FromArray( points ).WorldTransform;
+	}
+
+	/// <summary>
+	/// Host only. Writes the soldier's current state back into his record and saves it.
+	/// </summary>
+	public void SaveSoldier( Soldier soldier, Connection channel = null )
+	{
+		if ( !Networking.IsHost || Store is null || soldier?.Record is null ) return;
+
+		var record = soldier.Record;
+		record.LastSeenUtc = DateTime.UtcNow;
+
+		channel ??= soldier.OwnerConnection;
+		if ( channel is not null && _sessionStart.TryGetValue( channel.Id, out var since ) )
+		{
+			record.PlaytimeSeconds += since.Relative;
+			_sessionStart[channel.Id] = 0;
+		}
+
+		Store.Save( record );
+	}
+
+	public void SaveAll()
+	{
+		foreach ( var soldier in Soldier.All.ToArray() )
+		{
+			SaveSoldier( soldier );
+		}
+	}
+
+	/// <summary>
+	/// Host only. Respawn a soldier at a spawn point.
+	/// </summary>
+	public void Respawn( Soldier soldier )
+	{
+		if ( !Networking.IsHost || !soldier.IsValid() ) return;
+
+		var spawn = PickSpawn();
+		soldier.TeleportTo( spawn.Position, spawn.Rotation );
+	}
+}

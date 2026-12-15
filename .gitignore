@@ -1,0 +1,17 @@
+# s&box / .NET generated files
+.vs/
+.idea/
+.vscode/
+obj/
+bin/
+*.csproj
+*.sln
+*.user
+.sbox/
+
+# compiled assets
+*_c
+
+# OS
+.DS_Store
+Thumbs.db
