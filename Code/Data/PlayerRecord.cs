@@ -1,0 +1,62 @@
+namespace MilitaryRP;
+
+/// <summary>
+/// Everything we persist about a player between sessions. Lives on the host only;
+/// clients see the synced copy on <see cref="Soldier"/>.
+/// </summary>
+public sealed class PlayerRecord
+{
+	/// <summary>
+	/// Bump when the shape changes so old saves can be migrated.
+	/// </summary>
+	public int SchemaVersion { get; set; } = 1;
+
+	public long SteamId { get; set; }
+
+	/// <summary>
+	/// Short in-game number shown on the scoreboard and military ID ("0053").
+	/// </summary>
+	public int CharacterNumber { get; set; }
+
+	public string Nick { get; set; }
+	public string Tags { get; set; }
+
+	public string UnitId { get; set; }
+	public string RankId { get; set; }
+	public string ServiceId { get; set; }
+	public string Duty { get; set; }
+
+	public int CharacterLevel { get; set; } = 1;
+	public long CharacterXp { get; set; }
+
+	/// <summary>
+	/// Level and XP are tracked separately for every unit the player has served in.
+	/// </summary>
+	public Dictionary<string, UnitProgress> UnitStats { get; set; } = new();
+
+	public long Credits { get; set; }
+
+	public DateTime FirstJoinUtc { get; set; }
+	public DateTime LastSeenUtc { get; set; }
+	public double PlaytimeSeconds { get; set; }
+
+	public UnitProgress GetUnitProgress( string unitId )
+	{
+		if ( string.IsNullOrEmpty( unitId ) ) return null;
+
+		UnitStats ??= new();
+		if ( !UnitStats.TryGetValue( unitId, out var progress ) )
+		{
+			progress = new UnitProgress();
+			UnitStats[unitId] = progress;
+		}
+
+		return progress;
+	}
+}
+
+public sealed class UnitProgress
+{
+	public int Level { get; set; } = 1;
+	public long Xp { get; set; }
+}
