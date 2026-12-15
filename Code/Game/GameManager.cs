@@ -12,6 +12,11 @@ public sealed class GameManager : Component, Component.INetworkListener
 	public static GameManager Instance { get; private set; }
 
 	/// <summary>
+	/// Tag of the player's movement collider. Weapons ignore it and hit the body's hitboxes.
+	/// </summary>
+	public const string PlayerColliderTag = "playercontroller";
+
+	/// <summary>
 	/// Optional player prefab. When empty, a default player (PlayerController + citizen body) is built in code.
 	/// </summary>
 	[Property] public GameObject PlayerPrefab { get; set; }
@@ -47,6 +52,7 @@ public sealed class GameManager : Component, Component.INetworkListener
 	{
 		Instance = this;
 		UnitCatalog.Load();
+		WeaponCatalog.Load();
 	}
 
 	protected override void OnDestroy()
@@ -198,9 +204,17 @@ public sealed class GameManager : Component, Component.INetworkListener
 			: CreateDefaultPlayer( spawn, $"Soldier - {record.Nick}" );
 
 		var soldier = player.GetOrAddComponent<Soldier>();
+		player.GetOrAddComponent<BaseInventoryComponent>();
+		player.GetOrAddComponent<SoldierHealth>();
+		player.GetOrAddComponent<SoldierControls>();
 		soldier.ApplyRecord( record );
 
 		player.NetworkSpawn( channel );
+
+		// Weapons are network objects of their own, parented to the player: only after the player exists on the network.
+		player.GetComponent<SoldierHealth>().Revive();
+		Loadout.GiveSpawnLoadout( soldier );
+
 		return soldier;
 	}
 
@@ -211,6 +225,24 @@ public sealed class GameManager : Component, Component.INetworkListener
 
 		var controller = go.AddComponent<PlayerController>();
 		controller.CreateBodyRenderer();
+
+		// Bones as GameObjects: weapons attach to the "hold_r" bone, without it they'd lie at the feet.
+		controller.Renderer.CreateBoneObjects = true;
+
+		// Tag the movement capsule so bullets skip it and hit the hitboxes instead.
+		controller.BodyCollisionTags = new TagSet();
+		controller.BodyCollisionTags.Add( PlayerColliderTag );
+		foreach ( var child in go.Children.Where( x => x.Name == "Colliders" ) )
+			child.Tags.Add( PlayerColliderTag );
+
+		// Per-bone hitboxes, so bullets can tell a headshot from a leg hit.
+		var hitboxes = controller.Renderer.GameObject.AddComponent<ModelHitboxes>();
+		hitboxes.Renderer = controller.Renderer;
+		hitboxes.Target = go;
+
+		var inventory = go.AddComponent<BaseInventoryComponent>();
+		inventory.Behaviour = BaseInventoryComponent.InventoryBehaviour.Hotbar;
+		inventory.MaxSlots = 6;
 
 		return go;
 	}
@@ -253,7 +285,7 @@ public sealed class GameManager : Component, Component.INetworkListener
 	}
 
 	/// <summary>
-	/// Host only. Respawn a soldier at a spawn point.
+	/// Host only. Brings a soldier (dead or alive) back at a spawn point with full health and his spawn weapons.
 	/// </summary>
 	public void Respawn( Soldier soldier )
 	{
@@ -261,5 +293,8 @@ public sealed class GameManager : Component, Component.INetworkListener
 
 		var spawn = PickSpawn();
 		soldier.TeleportTo( spawn.Position, spawn.Rotation );
+
+		soldier.GetComponent<SoldierHealth>()?.Revive();
+		Loadout.GiveSpawnLoadout( soldier );
 	}
 }

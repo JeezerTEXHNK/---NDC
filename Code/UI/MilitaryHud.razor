@@ -1,0 +1,182 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace MilitaryRP
+
+<root>
+    @{
+        var soldier = Soldier.Local;
+    }
+
+    @if ( soldier.IsValid() )
+    {
+        var health = soldier.GetComponent<SoldierHealth>();
+        var controller = soldier.GetComponent<PlayerController>();
+        var inventory = soldier.GetComponent<BaseInventoryComponent>();
+        var weapon = inventory?.ActiveItem as BaseCombatWeapon;
+        var dead = health.IsValid() && health.IsDead;
+
+        <div class="compass">@CompassText()</div>
+
+        <div class="identity">
+            <div class="number">@soldier.NumberText</div>
+            <div class="nick">@soldier.Nick</div>
+            <div class="unit">@soldier.DisplayTitle</div>
+        </div>
+
+        @if ( health.IsValid() && !dead )
+        {
+            <div class="health @(health.Health <= health.MaxHealth * 0.3f ? "low" : "")">
+                <div class="bar"><div class="fill" style="width: @(HealthPercent( health ))%;"></div></div>
+                <div class="value">@health.Health.CeilToInt()</div>
+            </div>
+        }
+
+        @if ( !dead && inventory.IsValid() )
+        {
+            <div class="slots">
+                @foreach ( var item in inventory.Items.Where( x => x.Slot >= 0 ) )
+                {
+                    <div class="slot @(item == inventory.ActiveItem ? "active" : "")">
+                        <span class="key">@(item.Slot + 1)</span>
+                        <span class="name">@item.DisplayName</span>
+                    </div>
+                }
+            </div>
+        }
+
+        @if ( !dead && weapon.IsValid() )
+        {
+            <div class="ammo">
+                <div class="weapon-name">@weapon.DisplayName</div>
+                <div class="counts">
+                    <span class="clip">@(weapon.UsesPrimaryClip ? weapon.Clip1.ToString() : "")</span>
+                    <span class="reserve">/ @ReserveText( weapon )</span>
+                </div>
+                @if ( weapon.IsReloading )
+                {
+                    <div class="reloading">перезарядка...</div>
+                }
+            </div>
+        }
+
+        @if ( !dead && controller.IsValid() && controller.Tooltips.Count > 0 )
+        {
+            var tip = controller.Tooltips[0];
+            <div class="hint">
+                <span class="key">E</span>
+                <span>@tip.Description</span>
+                <span class="hint-title">@tip.Title</span>
+            </div>
+        }
+
+        @if ( dead )
+        {
+            <div class="death">
+                <div class="death-title">ВЫ ПОГИБЛИ</div>
+                <div class="death-text">@health.DeathText</div>
+                <div class="death-respawn">@RespawnText( health )</div>
+            </div>
+        }
+    }
+
+    <div class="notices">
+        @foreach ( var text in Notify.Recent )
+        {
+            <div class="notice">@text</div>
+        }
+    </div>
+</root>
+
+@code
+{
+    static readonly string[] Directions = { "С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ" };
+
+    /// <summary>
+    /// Map north is the world +X axis; the heading grows clockwise.
+    /// </summary>
+    int Heading()
+    {
+        var camera = Scene.Camera;
+        if ( !camera.IsValid() ) return 0;
+
+        var yaw = camera.WorldRotation.Yaw();
+        return (int)MathF.Round( (360f - yaw) % 360f ) % 360;
+    }
+
+    string CompassText()
+    {
+        var heading = Heading();
+        var dir = Directions[(int)MathF.Round( heading / 45f ) % 8];
+        return $"{dir}  {heading:000}°";
+    }
+
+    static float HealthPercent( SoldierHealth health )
+    {
+        if ( health.MaxHealth <= 0 ) return 0;
+        return Math.Clamp( health.Health / health.MaxHealth * 100f, 0f, 100f );
+    }
+
+    static string ReserveText( BaseCombatWeapon weapon )
+    {
+        var reserve = weapon.Ammo1;
+        return reserve == int.MaxValue ? "∞" : reserve.ToString();
+    }
+
+    static string RespawnText( SoldierHealth health )
+    {
+        var left = health.RespawnSecondsLeft;
+        return left > 0
+            ? $"Возрождение через {MathF.Ceiling( left )} с"
+            : "Нажмите ЛКМ или ПРОБЕЛ, чтобы возродиться";
+    }
+
+    protected override int BuildHash()
+    {
+        var hash = new HashCode();
+        hash.Add( Heading() );
+        hash.Add( Notify.Version );
+        hash.Add( Notify.Recent.Count() );
+
+        var soldier = Soldier.Local;
+        if ( !soldier.IsValid() ) return hash.ToHashCode();
+
+        hash.Add( soldier.NumberText );
+        hash.Add( soldier.Nick );
+        hash.Add( soldier.DisplayTitle );
+
+        var health = soldier.GetComponent<SoldierHealth>();
+        if ( health.IsValid() )
+        {
+            hash.Add( health.Health );
+            hash.Add( health.MaxHealth );
+            hash.Add( health.IsDead );
+            hash.Add( health.DeathText );
+            hash.Add( MathF.Ceiling( health.RespawnSecondsLeft ) );
+        }
+
+        var inventory = soldier.GetComponent<BaseInventoryComponent>();
+        if ( inventory.IsValid() )
+        {
+            hash.Add( inventory.ActiveItem );
+            foreach ( var item in inventory.Items )
+            {
+                hash.Add( item.Slot );
+                hash.Add( item.DisplayName );
+            }
+
+            if ( inventory.ActiveItem is BaseCombatWeapon weapon )
+            {
+                hash.Add( weapon.Clip1 );
+                hash.Add( weapon.Ammo1 );
+                hash.Add( weapon.IsReloading );
+            }
+        }
+
+        var controller = soldier.GetComponent<PlayerController>();
+        if ( controller.IsValid() && controller.Tooltips.Count > 0 )
+            hash.Add( controller.Tooltips[0].Title );
+
+        return hash.ToHashCode();
+    }
+}
