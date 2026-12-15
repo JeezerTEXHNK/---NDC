@@ -85,8 +85,8 @@ public static class WeaponCatalog
 		if ( string.IsNullOrEmpty( weapon.WorldModel ) || GameObject.GetPrefab( weapon.WorldModel ) is null )
 			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': world model '{weapon.WorldModel}' not found." );
 
-		if ( !string.IsNullOrEmpty( weapon.ViewModel ) && GameObject.GetPrefab( weapon.ViewModel ) is null )
-			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': view model '{weapon.ViewModel}' not found." );
+		if ( weapon.FirstPersonOffset is { Count: > 0 and not 3 } )
+			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': FirstPersonOffset needs 3 numbers [forward, left, up]." );
 
 		if ( !string.IsNullOrEmpty( weapon.AmmoType ) && ResourceLibrary.Get<BaseAmmoResource>( weapon.AmmoType ) is null )
 			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': ammo type '{weapon.AmmoType}' not found." );

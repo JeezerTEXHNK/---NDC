@@ -52,9 +52,10 @@ public sealed class WeaponDefinition
 	public string WorldModel { get; set; }
 
 	/// <summary>
-	/// First-person prefab (arms + gun) with a MilitaryViewModel. Empty = nothing in first person.
+	/// Where the weapon sits in front of the camera in first person: forward, left, up.
+	/// Empty = a default for the hold type.
 	/// </summary>
-	public string ViewModel { get; set; }
+	public List<float> FirstPersonOffset { get; set; }
 
 	/// <summary>
 	/// Animation hold type: pistol, pistol_two_handed, smg, rifle, shotgun, shoulder, melee...

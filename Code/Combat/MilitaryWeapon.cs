@@ -49,7 +49,9 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 		Value = def.Slot;
 
 		WorldModelPrefab = string.IsNullOrEmpty( def.WorldModel ) ? null : GameObject.GetPrefab( def.WorldModel );
-		ViewModelPrefab = string.IsNullOrEmpty( def.ViewModel ) ? null : GameObject.GetPrefab( def.ViewModel );
+		FirstPersonOffset = def.FirstPersonOffset is { Count: 3 } o
+			? new Vector3( o[0], o[1], o[2] )
+			: DefaultFirstPersonOffset( def.HoldType );
 		HoldType = def.HoldType;
 
 		UsesAmmo = true;
@@ -81,6 +83,52 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 		};
 
 		UsableByNpcs = false;
+	}
+
+	/// <summary>
+	/// First person: where the gun model sits relative to the camera (forward, left, up).
+	/// </summary>
+	[Property] public Vector3 FirstPersonOffset { get; set; } = new( 20f, -8f, -9f );
+
+	static Vector3 DefaultFirstPersonOffset( string holdType ) => holdType switch
+	{
+		"pistol" or "pistol_two_handed" => new Vector3( 16f, -6f, -7f ),
+		_ => new Vector3( 20f, -8f, -9f ),
+	};
+
+	/// <summary>
+	/// First-person model. Animated arms need source art that isn't shipped with s&amp;box, so the
+	/// weapon's own world model is shown in front of the camera instead. The engine pins
+	/// <see cref="BaseCombatWeapon.ViewModel"/> to the view every frame and takes muzzle effects from it.
+	/// </summary>
+	protected override void CreateViewModel()
+	{
+		if ( ViewModelPrefab is not null )
+		{
+			base.CreateViewModel();
+			return;
+		}
+
+		if ( ViewModel.IsValid() || WorldModelPrefab is null ) return;
+		if ( IsProxy || Holder is not PlayerController ) return;
+
+		var root = new GameObject( GameObject, false, "First Person" );
+		root.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked | GameObjectFlags.Absolute;
+		root.Tags.Add( "firstperson", "viewmodel" );
+
+		var gun = WorldModelPrefab.Clone( new CloneConfig
+		{
+			Parent = root,
+			StartEnabled = true,
+			Transform = new Transform( FirstPersonOffset ),
+		} );
+		gun.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+
+		foreach ( var renderer in gun.GetComponentsInChildren<ModelRenderer>( true ) )
+			renderer.RenderType = ModelRenderer.ShadowRenderType.Off;
+
+		root.Enabled = true;
+		ViewModel = root;
 	}
 
 	/// <summary>
