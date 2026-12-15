@@ -41,6 +41,36 @@ $danger: #d9534f;
 	.number { font-size: 14px; color: $accent; }
 	.nick { font-size: 20px; }
 	.unit { font-size: 14px; opacity: 0.85; }
+	.duty { font-size: 13px; color: $accent; }
+
+	.progress
+	{
+		align-items: center;
+		margin-top: 6px;
+		font-size: 13px;
+
+		.level { margin-right: 8px; color: $accent; }
+
+		.xp-bar
+		{
+			width: 140px;
+			height: 6px;
+			margin-right: 8px;
+			background-color: rgba( 255, 255, 255, 0.12 );
+			border-radius: 3px;
+		}
+
+		.xp-fill
+		{
+			height: 100%;
+			background-color: $accent;
+			border-radius: 3px;
+		}
+
+		.xp-text { opacity: 0.7; }
+	}
+
+	.money { margin-top: 2px; font-size: 14px; color: #d8c27a; }
 }
 
 .health

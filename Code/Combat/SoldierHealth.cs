@@ -84,6 +84,8 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 
 		Log.Info( $"[MilitaryRP] {victim} погиб. {DeathText}" );
 
+		Progression.OnDeath( victim, killer );
+
 		Loadout.StripAll( victim );
 		GameObject.Tags.Add( DeadTag );
 

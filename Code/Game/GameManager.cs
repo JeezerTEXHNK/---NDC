@@ -54,6 +54,7 @@ public sealed class GameManager : Component, Component.INetworkListener
 		GameMenus.CloseAll();
 		UnitCatalog.Load();
 		WeaponCatalog.Load();
+		ProgressionCatalog.Load();
 	}
 
 	protected override void OnDestroy()
@@ -97,6 +98,7 @@ public sealed class GameManager : Component, Component.INetworkListener
 
 		Store = new LocalPlayerStore();
 		AdminSystem.Load();
+		Progression.Reset();
 		_sinceAutoSave = 0;
 	}
 
@@ -151,6 +153,8 @@ public sealed class GameManager : Component, Component.INetworkListener
 	protected override void OnFixedUpdate()
 	{
 		if ( !Networking.IsHost || Store is null ) return;
+
+		Progression.Tick();
 
 		if ( _sinceAutoSave >= AutoSaveInterval )
 		{
@@ -210,6 +214,8 @@ public sealed class GameManager : Component, Component.INetworkListener
 			record.ServiceId = null;
 
 		record.GetUnitProgress( record.UnitId );
+		record.Awards ??= new();
+		record.CharacterLevel = Math.Max( 1, record.CharacterLevel );
 	}
 
 	Soldier SpawnSoldier( Connection channel, PlayerRecord record )

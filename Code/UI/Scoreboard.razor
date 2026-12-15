@@ -83,9 +83,34 @@
                             <div class="field"><span class="label">Звание</span><span class="value">@(target.Rank?.Name ?? "—")</span></div>
                             <div class="field"><span class="label">Должность</span><span class="value">@(string.IsNullOrWhiteSpace( target.Duty ) ? "—" : target.Duty)</span></div>
                             <div class="field"><span class="label">Уровень</span><span class="value">@target.CharacterLevel (в подразделении @target.UnitLevel)</span></div>
+                            <div class="field"><span class="label">Опыт до уровня</span><span class="value">@XpText( target )</span></div>
+                            <div class="field"><span class="label">Боевой счёт</span><span class="value">уничтожено @target.Kills · погиб @target.Deaths</span></div>
+                            @if ( me.IsValid() && (me == target || me.IsStaffAdmin) )
+                            {
+                                <div class="field"><span class="label">Деньги</span><span class="value money">@ProgressionCatalog.FormatMoney( target.Credits )</span></div>
+                            }
                             <div class="field"><span class="label">В строю</span><span class="value">@PlaytimeText( target.PlaytimeSeconds )</span></div>
                             <div class="field"><span class="label">Состояние</span><span class="value @(targetDead ? "bad" : "good")">@(targetDead ? "погиб" : "в строю")</span></div>
-                            <div class="field"><span class="label">Награды</span><span class="value muted-text">нет</span></div>
+                        </div>
+
+                        <div class="section-title">Награды</div>
+                        @if ( !target.Awards.Any() )
+                        {
+                            <div class="muted-line">нет наград</div>
+                        }
+                        <div class="awards">
+                            @foreach ( var award in target.Awards )
+                            {
+                                var awardId = award.Id;
+                                <div class="award" Tooltip=@award.Description>
+                                    <i style="color: @award.Color;">@award.Icon</i>
+                                    <span class="award-name">@award.Name</span>
+                                    @if ( me.IsValid() && me.IsStaffAdmin )
+                                    {
+                                        <i class="revoke" onclick=@(() => Confirm( $"unaward:{awardId}", () => AdminCommands.RequestRevokeAward( target.CharacterNumber, awardId ) ))>@(_confirm == $"unaward:{awardId}" ? "check" : "close")</i>
+                                    }
+                                </div>
+                            }
                         </div>
 
                         <div class="actions">
@@ -101,10 +126,43 @@
                             </div>
                         }
 
+                        @if ( CanCommand( me, target ) )
+                        {
+                            <div class="section-title clickable" onclick=@(() => ToggleSection( "duty" ))>Должность @Arrow( "duty" )</div>
+                            @if ( _section == "duty" )
+                            {
+                                <div class="actions wrap">
+                                    @foreach ( var position in target.AvailablePositions )
+                                    {
+                                        <div class="btn small @(position == target.Duty ? "current" : "")" onclick=@(() => AdminCommands.RequestDuty( target.CharacterNumber, position ))>@position</div>
+                                    }
+                                    @if ( !string.IsNullOrWhiteSpace( target.Duty ) )
+                                    {
+                                        <div class="btn small danger" onclick=@(() => AdminCommands.RequestDuty( target.CharacterNumber, "" ))>Снять с должности</div>
+                                    }
+                                </div>
+                            }
+
+                            <div class="section-title clickable" onclick=@(() => ToggleSection( "award" ))>Наградить @Arrow( "award" )</div>
+                            @if ( _section == "award" )
+                            {
+                                <TextEntry class="reason" Value:bind=@_awardReason Placeholder="За что (необязательно)" MaxLength=@(120) />
+                                <div class="actions wrap">
+                                    @foreach ( var award in GivableAwards( me, target ) )
+                                    {
+                                        var giveId = award.Id;
+                                        <div class="btn small" onclick=@(() => Confirm( $"award:{giveId}", () => AdminCommands.RequestAward( target.CharacterNumber, giveId, _awardReason ) ))>
+                                            <i style="color: @award.Color;">@award.Icon</i>@ConfirmLabel( $"award:{giveId}", award.Name )
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        }
+
                         @if ( TransferTargets( me, target ).Any() )
                         {
-                            <div class="section-title clickable" onclick=@ToggleTransfer>Перевод @(_showTransfer ? "▲" : "▼")</div>
-                            @if ( _showTransfer )
+                            <div class="section-title clickable" onclick=@(() => ToggleSection( "transfer" ))>Перевод @Arrow( "transfer" )</div>
+                            @if ( _section == "transfer" )
                             {
                                 <div class="actions wrap">
                                     @foreach ( var t in TransferTargets( me, target ) )
@@ -172,7 +230,12 @@
     /// </summary>
     string _confirm;
 
-    bool _showTransfer;
+    /// <summary>
+    /// Which collapsible card section is open: "duty", "award", "transfer" or null.
+    /// </summary>
+    string _section;
+
+    string _awardReason = "";
 
     record Group( string Title, int Order, List<Soldier> Members );
 
@@ -237,10 +300,36 @@
         }
     }
 
-    void ToggleTransfer()
+    void ToggleSection( string section )
     {
-        _showTransfer = !_showTransfer;
+        _section = _section == section ? null : section;
+        _confirm = null;
         StateHasChanged();
+    }
+
+    string Arrow( string section ) => _section == section ? "▲" : "▼";
+
+    static string XpText( Soldier soldier )
+    {
+        if ( soldier.CharacterLevel >= ProgressionCatalog.Config.MaxCharacterLevel ) return "максимальный уровень";
+        return $"{soldier.CharacterXp} / {ProgressionCatalog.XpToNext( soldier.CharacterLevel )}";
+    }
+
+    /// <summary>
+    /// Administration, or the soldier's commander: an officer of the same unit with a higher rank.
+    /// A guess for the UI only, the host checks again.
+    /// </summary>
+    static bool CanCommand( Soldier me, Soldier target )
+    {
+        if ( !me.IsValid() || !target.IsValid() ) return false;
+        if ( me.IsStaffAdmin ) return true;
+        return me != target && me.IsOfficer && me.UnitId == target.UnitId && target.RankIndex < me.RankIndex;
+    }
+
+    static IEnumerable<AwardDefinition> GivableAwards( Soldier me, Soldier target )
+    {
+        var owned = target.Awards.Select( x => x.Id ).ToHashSet();
+        return ProgressionCatalog.Awards.Where( x => !owned.Contains( x.Id ) && (me.IsStaffAdmin || x.OfficersCanGive) );
     }
 
     /// <summary>
@@ -302,7 +391,8 @@
     {
         GameMenus.SelectedNumber = GameMenus.SelectedNumber == soldier.CharacterNumber ? 0 : soldier.CharacterNumber;
         _confirm = null;
-        _showTransfer = false;
+        _section = null;
+        _awardReason = "";
         StateHasChanged();
     }
 
@@ -332,7 +422,7 @@
 
         hash.Add( GameMenus.SelectedNumber );
         hash.Add( _confirm );
-        hash.Add( _showTransfer );
+        hash.Add( _section );
 
         foreach ( var s in Soldier.All )
         {
@@ -345,6 +435,11 @@
             hash.Add( s.Duty );
             hash.Add( s.CharacterLevel );
             hash.Add( s.UnitLevel );
+            hash.Add( s.CharacterXp );
+            hash.Add( s.Credits );
+            hash.Add( s.Kills );
+            hash.Add( s.Deaths );
+            hash.Add( s.AwardIds );
             hash.Add( s.GetComponent<SoldierHealth>()?.IsDead );
 
             var connection = s.OwnerConnection;
