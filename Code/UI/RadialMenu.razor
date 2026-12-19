@@ -80,6 +80,7 @@
 
         result["other"] = new Group( "Другое", "more_horiz", new List<Item>
         {
+            new( "Главное меню (F1)", "badge", () => GameMenus.ToggleMainMenu() ),
             new( "Список игроков", "groups", () => GameMenus.ToggleScoreboard() ),
             new( "Команды чата", "help", ShowChatHelp ),
             new( "Вызвать администрацию", "support_agent", () => Comms.RequestCallAdmin() ),

@@ -1,0 +1,45 @@
+{
+  "Stamina": {
+    "Max": 100,
+    "RunCostPerSecond": 12,
+    "JumpCost": 15,
+    "RegenPerSecond": 18,
+    "RegenDelay": 1.0,
+    "RecoverTo": 25
+  },
+
+  "Regen": {
+    "Delay": 10,
+    "PerSecond": 2,
+    "MaxFraction": 1.0
+  },
+
+  "BodyParts": {
+    "Torso": 1.0,
+    "Arms": 0.75,
+    "Legs": 0.75
+  },
+
+  "MaxProtection": 75,
+
+  "Armor": [
+    { "Id": "helmet", "Name": "Шлем", "Icon": "sports_motorsports", "ExcludeUnits": [ "conscript", "training_center" ], "Head": 25 },
+    { "Id": "vest", "Name": "Бронежилет", "Icon": "shield", "ExcludeUnits": [ "conscript", "training_center" ], "Torso": 30 },
+    { "Id": "assault_kit", "Name": "Штурмовая защита", "Icon": "security", "Units": [ "assault104", "sof_shadow" ], "Arms": 15, "Legs": 15 }
+  ],
+
+  "PerkPointsEveryLevels": 2,
+  "PerkResetPrice": 500,
+
+  "Perks": [
+    { "Id": "health",  "Name": "Здоровье",        "Icon": "favorite",           "Effect": "+{0} к максимальному здоровью", "PerLevel": 5,  "MaxLevel": 5 },
+    { "Id": "regen",   "Name": "Регенерация",     "Icon": "healing",            "Effect": "+{0}% к скорости восстановления", "PerLevel": 20, "MaxLevel": 5 },
+    { "Id": "damage",  "Name": "Урон по игрокам", "Icon": "my_location",        "Effect": "+{0}% урона по игрокам", "PerLevel": 2,  "MaxLevel": 5 },
+    { "Id": "head",    "Name": "Защита головы",   "Icon": "face",               "Effect": "−{0}% урона в голову", "PerLevel": 3,  "MaxLevel": 5 },
+    { "Id": "torso",   "Name": "Защита торса",    "Icon": "accessibility_new",  "Effect": "−{0}% урона в торс", "PerLevel": 3,  "MaxLevel": 5 },
+    { "Id": "arms",    "Name": "Защита рук",      "Icon": "back_hand",          "Effect": "−{0}% урона в руки", "PerLevel": 4,  "MaxLevel": 5 },
+    { "Id": "legs",    "Name": "Защита ног",      "Icon": "directions_walk",    "Effect": "−{0}% урона в ноги", "PerLevel": 4,  "MaxLevel": 5 },
+    { "Id": "stamina", "Name": "Выносливость",    "Icon": "directions_run",     "Effect": "+{0} к выносливости", "PerLevel": 10, "MaxLevel": 5 },
+    { "Id": "spread",  "Name": "Меткость",        "Icon": "center_focus_strong","Effect": "−{0}% разброса (для нового выданного оружия)", "PerLevel": 5,  "MaxLevel": 5 }
+  ]
+}

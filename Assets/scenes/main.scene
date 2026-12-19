@@ -425,6 +425,12 @@
           "__guid": "e7b14c92-5d3a-4f6e-b8c1-2a9d07f3e655",
           "__enabled": true,
           "Flags": 0
+        },
+        {
+          "__type": "MilitaryRP.MainMenu",
+          "__guid": "4c9e2b71-8f3d-4a65-b0e2-7d1a93c5f846",
+          "__enabled": true,
+          "Flags": 0
         }
       ],
       "Children": []

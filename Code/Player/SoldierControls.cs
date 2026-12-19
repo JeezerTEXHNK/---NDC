@@ -22,6 +22,7 @@ public sealed class SoldierControls : Component
 
 		UpdateSpectating();
 		UpdateFirstPersonTag( dead );
+		UpdateStamina( soldier, dead );
 		UpdateSpeed( soldier );
 
 		var inventory = GetComponent<BaseInventoryComponent>();
@@ -63,9 +64,11 @@ public sealed class SoldierControls : Component
 
 	float _walkSpeed = -1;
 	float _runSpeed;
+	float _jumpSpeed;
 
 	/// <summary>
-	/// Handcuffed soldiers walk slowly. Movement is simulated by the owner, so this runs here.
+	/// Handcuffed soldiers walk slowly; out of stamina, a soldier can't run or jump.
+	/// Movement is simulated by the owner, so this runs here.
 	/// </summary>
 	void UpdateSpeed( Soldier soldier )
 	{
@@ -76,11 +79,72 @@ public sealed class SoldierControls : Component
 		{
 			_walkSpeed = controller.WalkSpeed;
 			_runSpeed = controller.RunSpeed;
+			_jumpSpeed = controller.JumpSpeed;
 		}
 
 		var limit = soldier.IsCuffed ? WeaponCatalog.Combat.CuffedSpeed : float.MaxValue;
-		controller.WalkSpeed = MathF.Min( _walkSpeed, limit );
-		controller.RunSpeed = MathF.Min( _runSpeed, limit );
+		var walk = MathF.Min( _walkSpeed, limit );
+		controller.WalkSpeed = walk;
+		controller.RunSpeed = Exhausted ? walk : MathF.Min( _runSpeed, limit );
+		controller.JumpSpeed = CanJump ? _jumpSpeed : 0f;
+	}
+
+	// ---------- stamina (owner) ----------
+
+	/// <summary>
+	/// Current stamina of the local soldier. Spent by running and jumping, comes back while resting.
+	/// </summary>
+	public float Stamina { get; private set; } = -1;
+
+	public float MaxStamina => Perks.MaxStamina( GetComponent<Soldier>() );
+
+	/// <summary>
+	/// Ran dry: no running until stamina is back to <see cref="StaminaSettings.RecoverTo"/>.
+	/// </summary>
+	public bool Exhausted { get; private set; }
+
+	bool StaminaEnabled => CharacterCatalog.Config.Stamina.Max > 0;
+	bool CanJump => !StaminaEnabled || Stamina >= CharacterCatalog.Config.Stamina.JumpCost;
+
+	RealTimeSince _sinceStaminaSpent;
+
+	void UpdateStamina( Soldier soldier, bool dead )
+	{
+		var settings = CharacterCatalog.Config.Stamina;
+		var controller = GetComponent<PlayerController>();
+		var max = MaxStamina;
+
+		if ( !StaminaEnabled || !controller.IsValid() || dead || Stamina < 0 )
+		{
+			Stamina = max;
+			Exhausted = false;
+			return;
+		}
+
+		var delta = Time.Delta;
+		var speed = controller.Velocity.WithZ( 0 ).Length;
+		var busy = GameMenus.AnyOpen;
+
+		var running = !busy && !Exhausted && Input.Down( "Run" ) && controller.IsOnGround && speed > _walkSpeed + 15f;
+		if ( running )
+		{
+			Stamina -= settings.RunCostPerSecond * delta;
+			_sinceStaminaSpent = 0;
+		}
+
+		if ( !busy && CanJump && controller.IsOnGround && Input.Pressed( "Jump" ) )
+		{
+			Stamina -= settings.JumpCost;
+			_sinceStaminaSpent = 0;
+		}
+
+		if ( _sinceStaminaSpent > settings.RegenDelay )
+			Stamina += settings.RegenPerSecond * delta;
+
+		Stamina = Math.Clamp( Stamina, 0f, max );
+
+		if ( Stamina <= 0.5f ) Exhausted = true;
+		else if ( Exhausted && Stamina >= Math.Min( settings.RecoverTo, max ) ) Exhausted = false;
 	}
 
 	/// <summary>

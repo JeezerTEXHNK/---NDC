@@ -207,6 +207,12 @@ public static class AdminCommands
 	/// <summary>
 	/// mrp_gag 53 600 — no chat for 10 minutes (only /a to the administration); mrp_gag 53 0 lifts it.
 	/// </summary>
+	/// <summary>
+	/// mrp_perkreset 53 — give back all perk points of a player, free of charge.
+	/// </summary>
+	[ConCmd( "mrp_perkreset" )]
+	public static void PerkResetCmd( int number ) => RequestPerkReset( number );
+
 	[ConCmd( "mrp_gag" )]
 	public static void GagCmd( int number, int seconds = 600 ) => RequestGag( number, seconds );
 
@@ -743,6 +749,20 @@ public static class AdminCommands
 		}
 
 		Audit( caller, $"{caller?.DisplayName} создал бота {bot}" );
+	}
+
+	[Rpc.Host]
+	public static void RequestPerkReset( int number )
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsAdmin( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var target = Soldier.FindByNumber( number );
+		if ( target?.Record is null ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		Perks.Reset( target );
+		Notify.Send( target.OwnerConnection, "Администрация сбросила ваши перки: очки можно распределить заново (F1)" );
+		Audit( caller, $"{caller?.DisplayName} сбросил перки {target}" );
 	}
 
 	[Rpc.Host]
