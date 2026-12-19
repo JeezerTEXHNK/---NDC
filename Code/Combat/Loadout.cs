@@ -13,9 +13,10 @@ public static class Loadout
 	/// <summary>
 	/// Gives the weapon, or refills it when the soldier already has one. Ignores access rules (admin use);
 	/// call <see cref="WeaponCatalog.CheckAccess"/> first where they matter.
-	/// Returns false when there was no room.
+	/// One weapon per slot: with <paramref name="replace"/> a weapon already in that slot is handed in
+	/// (the armory's "Взять", mrp_give), otherwise the slot is left alone and false is returned.
 	/// </summary>
-	public static bool Give( Soldier soldier, WeaponDefinition def )
+	public static bool Give( Soldier soldier, WeaponDefinition def, bool replace = false )
 	{
 		if ( !Networking.IsHost || def is null ) return false;
 
@@ -30,6 +31,13 @@ public static class Loadout
 		{
 			Refill( inventory, existing );
 			return true;
+		}
+
+		var occupant = inventory.GetSlot( def.Slot - 1 );
+		if ( occupant.IsValid() )
+		{
+			if ( !replace ) return false;
+			inventory.Remove( occupant );
 		}
 
 		return MilitaryWeapon.Create( def, inventory ).IsValid();
