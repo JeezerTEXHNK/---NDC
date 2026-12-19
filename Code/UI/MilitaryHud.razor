@@ -130,6 +130,34 @@
         }
     }
 
+    @foreach ( var marker in Comms.Markers )
+    {
+        var screen = MarkerScreen( marker );
+        if ( screen is null ) continue;
+
+        <div class="marker" style="@screen">
+            <i style="color: @marker.Color;">@marker.Icon</i>
+            <div class="marker-label">@marker.Label</div>
+            <div class="marker-distance">@MarkerDistance( marker )</div>
+        </div>
+    }
+
+    @if ( Comms.CommandVisible && Comms.Command is { } command )
+    {
+        <div class="drill-command">
+            <div class="drill-text">@command.Text</div>
+            <div class="drill-from">@command.From</div>
+        </div>
+    }
+
+    @if ( Comms.AnnouncementVisible && Comms.Announcement is { } announcement )
+    {
+        <div class="announcement">
+            <div class="announcement-title">ОБЪЯВЛЕНИЕ ШТАБА</div>
+            <div class="announcement-text">@announcement.Text</div>
+        </div>
+    }
+
     <div class="notices">
         @foreach ( var text in Notify.Recent )
         {
@@ -186,6 +214,33 @@
         ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}"
         : $"{seconds / 60}:{seconds % 60:00}";
 
+    /// <summary>
+    /// Screen position of a report marker as a style, or null when it's behind the camera.
+    /// </summary>
+    string MarkerScreen( Comms.Marker marker )
+    {
+        var camera = Scene.Camera;
+        if ( !camera.IsValid() ) return null;
+
+        var point = camera.PointToScreenNormal( marker.Position, out var behind );
+        if ( behind ) return null;
+
+        var x = Math.Clamp( point.x, 0.02f, 0.98f ) * 100f;
+        var y = Math.Clamp( point.y, 0.05f, 0.95f ) * 100f;
+        var fade = marker.Age > CommsConfig.Current.MarkerSeconds - 3f ? 0.5f : 1f;
+        return $"left: {x:0.##}%; top: {y:0.##}%; opacity: {fade:0.##};";
+    }
+
+    string MarkerDistance( Comms.Marker marker )
+    {
+        var camera = Scene.Camera;
+        if ( !camera.IsValid() ) return "";
+
+        // 1 unit ≈ 2.54 cm.
+        var meters = camera.WorldPosition.Distance( marker.Position ) * 0.0254f;
+        return $"{meters:0} м";
+    }
+
     static float HealthPercent( SoldierHealth health )
     {
         if ( health.MaxHealth <= 0 ) return 0;
@@ -212,6 +267,13 @@
         hash.Add( Heading() );
         hash.Add( Notify.Version );
         hash.Add( Notify.Recent.Count() );
+
+        // Markers follow the camera and banners fade out on time: redraw every frame while any is up.
+        var markers = Comms.Markers.Count;
+        hash.Add( markers );
+        hash.Add( Comms.CommandVisible );
+        hash.Add( Comms.AnnouncementVisible );
+        if ( markers > 0 ) hash.Add( RealTime.Now );
 
         var soldier = Soldier.Local;
         if ( !soldier.IsValid() ) return hash.ToHashCode();

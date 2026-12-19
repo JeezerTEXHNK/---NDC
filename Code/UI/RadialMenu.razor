@@ -1,0 +1,198 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace MilitaryRP
+
+<root class="@(GameMenus.RadialOpen ? "open" : "")">
+    @if ( GameMenus.RadialOpen )
+    {
+        var items = CurrentItems();
+
+        <div class="wheel">
+            @for ( int i = 0; i < items.Count; i++ )
+            {
+                var item = items[i];
+                <div class="item @(item.IsCategory ? "category" : "")" style="@ItemStyle( i, items.Count )" onclick=@(() => Run( item ))>
+                    <i>@item.Icon</i>
+                    <div class="label">@item.Label</div>
+                </div>
+            }
+
+            <div class="center" onclick=@Back>
+                <div class="center-title">@CenterTitle()</div>
+                <div class="center-hint">@(_category is null ? "Q / Esc — закрыть" : "назад")</div>
+            </div>
+        </div>
+    }
+</root>
+
+@code
+{
+    /// <summary>
+    /// One button on the wheel: an action, or a category that opens its own wheel.
+    /// </summary>
+    record Item( string Label, string Icon, Action Action, bool IsCategory = false );
+
+    record Group( string Title, string Icon, List<Item> Items );
+
+    string _category;
+
+    const float Radius = 200f;
+    const float ItemWidth = 150f;
+    const float ItemHeight = 74f;
+    const float WheelSize = 560f;
+
+    protected override void OnUpdate()
+    {
+        if ( !Input.Pressed( "Menu" ) ) return;
+
+        var me = Soldier.Local;
+        if ( !me.IsValid() ) return;
+
+        _category = null;
+        GameMenus.ToggleRadial();
+        StateHasChanged();
+    }
+
+    Dictionary<string, Group> Categories()
+    {
+        var me = Soldier.Local;
+        var config = CommsConfig.Current;
+        var result = new Dictionary<string, Group>();
+        if ( !me.IsValid() ) return result;
+
+        if ( Comms.CanGiveCommands( me ) )
+        {
+            result["drill"] = new Group( "Строевые команды", "campaign",
+                config.DrillCommands.Select( ( text, i ) => new Item( text, "record_voice_over", () => Comms.RequestCommand( i ) ) ).ToList() );
+        }
+
+        result["unit"] = new Group( "Подразделение", "groups",
+            config.Reports.Select( ( report, i ) => new Item( report.Text, report.Icon ?? "flag", () => Comms.RequestReport( i, Comms.AimPoint() ) ) ).ToList() );
+
+        var self = new List<Item>
+        {
+            new( "Показать военный билет", "badge", ShowCard ),
+            new( "Бросить кубик", "casino", () => Comms.RequestRoll() ),
+        };
+        self.AddRange( config.Gestures.Select( ( text, i ) => new Item( Capitalize( text ), "front_hand", () => Comms.RequestGesture( i ) ) ) );
+        result["self"] = new Group( "На себя", "person", self );
+
+        result["other"] = new Group( "Другое", "more_horiz", new List<Item>
+        {
+            new( "Список игроков", "groups", () => GameMenus.ToggleScoreboard() ),
+            new( "Команды чата", "help", ShowChatHelp ),
+            new( "Вызвать администрацию", "support_agent", () => Comms.RequestCallAdmin() ),
+        } );
+
+        if ( me.IsStaffEventMaster )
+        {
+            result["admin"] = new Group( "Адм. команды", "shield", new List<Item>
+            {
+                new( "Объявление штаба", "campaign", () => Notify.Local( "Напишите в чат: /ess текст объявления" ) ),
+                new( "Бот 501-й рядом", "smart_toy", () => AdminCommands.RequestBot( "motor501" ) ),
+                new( "Удалить ботов", "delete", () => AdminCommands.RequestClearBots() ),
+                new( "Прекратить наблюдение", "visibility_off", () => Spectator.Stop() ),
+            } );
+
+            result["opfor"] = new Group( "ОПФОР", "dangerous", new List<Item>
+            {
+                new( "Боец ОПФОР на прицел", "person_add", () => AdminCommands.RequestBotAt( "opfor", Comms.AimPoint() ) ),
+                new( "Боец 501-го на прицел", "person_add", () => AdminCommands.RequestBotAt( "motor501", Comms.AimPoint() ) ),
+            } );
+        }
+
+        return result;
+    }
+
+    List<Item> CurrentItems()
+    {
+        var categories = Categories();
+
+        if ( _category is not null && categories.TryGetValue( _category, out var open ) )
+            return open.Items;
+
+        return categories
+            .Select( x => new Item( x.Value.Title, x.Value.Icon, () => OpenCategory( x.Key ), true ) )
+            .ToList();
+    }
+
+    string CenterTitle()
+    {
+        if ( _category is not null && Categories().TryGetValue( _category, out var open ) ) return open.Title;
+        return "Меню";
+    }
+
+    /// <summary>
+    /// Buttons evenly around the circle, the first one at the top.
+    /// </summary>
+    static string ItemStyle( int index, int count )
+    {
+        var angle = MathF.PI * 2f * index / Math.Max( count, 1 );
+        var x = WheelSize / 2 + MathF.Sin( angle ) * Radius - ItemWidth / 2;
+        var y = WheelSize / 2 - MathF.Cos( angle ) * Radius - ItemHeight / 2;
+        return $"left: {x:0}px; top: {y:0}px;";
+    }
+
+    void Run( Item item )
+    {
+        item.Action?.Invoke();
+
+        // Categories open their own wheel; actions close the menu (unless they opened another one).
+        if ( !item.IsCategory && GameMenus.RadialOpen )
+        {
+            GameMenus.CloseRadial();
+            _category = null;
+        }
+
+        StateHasChanged();
+    }
+
+    void OpenCategory( string id )
+    {
+        _category = id;
+    }
+
+    void Back()
+    {
+        if ( _category is null ) GameMenus.CloseRadial();
+        _category = null;
+        StateHasChanged();
+    }
+
+    static void ShowCard()
+    {
+        var target = Comms.LookedAt( 400f );
+        if ( !target.IsValid() || target == Soldier.Local )
+        {
+            Notify.Local( "Наведитесь на бойца рядом" );
+            return;
+        }
+
+        Comms.RequestShowCard( target.CharacterNumber );
+    }
+
+    static void ShowChatHelp()
+    {
+        foreach ( var line in ChatSystem.Help )
+            Notify.Local( line );
+    }
+
+    static string Capitalize( string text ) => string.IsNullOrEmpty( text ) ? text : char.ToUpperInvariant( text[0] ) + text[1..];
+
+    protected override int BuildHash()
+    {
+        var hash = new HashCode();
+        hash.Add( GameMenus.RadialOpen );
+        hash.Add( _category );
+
+        var me = Soldier.Local;
+        if ( me.IsValid() )
+        {
+            hash.Add( me.RankId );
+            hash.Add( me.StaffGroup );
+        }
+
+        return hash.ToHashCode();
+    }
+}

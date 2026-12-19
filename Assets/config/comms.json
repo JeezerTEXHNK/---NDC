@@ -1,0 +1,27 @@
+{
+  "LocalRadius": 700,
+  "WhisperRadius": 150,
+  "YellRadius": 1600,
+
+  "CommandRadius": 1500,
+  "CommandMinRank": "junior_sergeant",
+  "DrillCommands": [ "Становись!", "Равняйсь!", "Смирно!", "Вольно!", "Разойдись!", "За мной!", "Занять оборону!", "Привал!" ],
+
+  "MarkerSeconds": 20,
+  "Reports": [
+    { "Text": "Вижу противника", "Icon": "visibility", "Color": "#d9534f", "AtAim": true },
+    { "Text": "Нужна помощь", "Icon": "sos", "Color": "#f0ad4e" },
+    { "Text": "Нужен медик", "Icon": "medical_services", "Color": "#5bc0de" },
+    { "Text": "Нужны патроны", "Icon": "inventory", "Color": "#c9a227" },
+    { "Text": "Выдвигаюсь сюда", "Icon": "flag", "Color": "#b7c26a", "AtAim": true },
+    { "Text": "Чисто", "Icon": "check_circle", "Color": "#7fbf6a" }
+  ],
+
+  "Gestures": [
+    "отдаёт воинское приветствие",
+    "кивает",
+    "показывает жестом «стой»",
+    "показывает жестом «за мной»",
+    "указывает направление рукой"
+  ]
+}
