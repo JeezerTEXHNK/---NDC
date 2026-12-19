@@ -57,7 +57,7 @@ public static class ChatSystem
 		var isAdminCall = text.StartsWith( "/a ", StringComparison.OrdinalIgnoreCase );
 		if ( !isAdminCall && _gagged.TryGetValue( steamId, out var until ) && until > 0 )
 		{
-			Notify.Send( e.Sender, $"Вам запрещено писать в чат ещё {MathF.Ceiling( until.Relative )} с (можно только /a)" );
+			Notify.Send( e.Sender, $"Вам запрещено писать в чат ещё {Math.Ceiling( until.Relative )} с (можно только /a)" );
 			return;
 		}
 
