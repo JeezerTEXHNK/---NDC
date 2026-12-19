@@ -55,6 +55,11 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 			: DefaultFirstPersonOffset( def.HoldType );
 		HoldType = def.HoldType;
 
+		HasModelPose = def.ModelOffset is { Count: 3 } || def.ModelAngles is { Count: 3 } || def.ModelScale > 0;
+		ModelOffset = def.ModelOffset is { Count: 3 } mo ? new Vector3( mo[0], mo[1], mo[2] ) : Vector3.Zero;
+		ModelAngles = def.ModelAngles is { Count: 3 } ma ? new Angles( ma[0], ma[1], ma[2] ) : Angles.Zero;
+		ModelScale = def.ModelScale;
+
 		if ( def.IsEquipment )
 		{
 			// Uses are the "magazine"; there is no reserve and no reloading, the armory refills it.
@@ -122,6 +127,100 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 		Ballistics = ballistics;
 	}
 
+	// ---------- model pose (weapons.json ModelOffset / ModelAngles / ModelScale) ----------
+
+	/// <summary>
+	/// The config overrides where the model sits inside its prefab. Set by the host before network spawn.
+	/// </summary>
+	[Property] public bool HasModelPose { get; set; }
+	[Property] public Vector3 ModelOffset { get; set; }
+	[Property] public Angles ModelAngles { get; set; }
+	[Property] public float ModelScale { get; set; }
+
+	protected override void CreateWorldModel()
+	{
+		base.CreateWorldModel();
+		ApplyModelPose( WorldModel );
+	}
+
+	/// <summary>
+	/// Moves the model renderer inside a spawned world / first-person model.
+	/// </summary>
+	void ApplyModelPose( GameObject root )
+	{
+		if ( !HasModelPose || !root.IsValid() ) return;
+
+		var model = root.GetComponentInChildren<BaseWeaponModel>( true )?.Renderer?.GameObject;
+		if ( !model.IsValid() ) return;
+
+		model.LocalPosition = ModelOffset;
+		model.LocalRotation = ModelAngles.ToRotation();
+		if ( ModelScale > 0 ) model.LocalScale = new Vector3( ModelScale, ModelScale, ModelScale );
+	}
+
+	/// <summary>
+	/// Local preview for mrp_weapon_pose: changes this client's copy only.
+	/// </summary>
+	public void PreviewPose( Vector3 offset, Angles angles, float scale )
+	{
+		HasModelPose = true;
+		ModelOffset = offset;
+		ModelAngles = angles;
+		ModelScale = scale;
+
+		ApplyModelPose( WorldModel );
+		if ( ViewModel.IsValid() ) ApplyModelPose( ViewModel );
+	}
+
+	/// <summary>
+	/// Current pose of the model inside the world model (what the prefab or config gives).
+	/// </summary>
+	public (Vector3 Offset, Angles Angles, float Scale) CurrentPose()
+	{
+		var model = WorldModel?.GetComponentInChildren<BaseWeaponModel>( true )?.Renderer?.GameObject;
+		if ( !model.IsValid() ) return (ModelOffset, ModelAngles, ModelScale);
+		return (model.LocalPosition, model.LocalRotation.Angles(), model.LocalScale.x);
+	}
+
+	/// <summary>
+	/// mrp_weapon_pose — shows where the model of the weapon in your hands sits.
+	/// mrp_weapon_pose x y z [pitch yaw roll] [scale] — tries another pose on your own screen only and
+	/// prints the line to paste into the weapon's entry in weapons.json.
+	/// </summary>
+	[ConCmd( "mrp_weapon_pose" )]
+	public static void PoseCmd( string x = "", string y = "0", string z = "0", string pitch = "0", string yaw = "0", string roll = "0", string scale = "" )
+	{
+		var weapon = Soldier.Local?.GetComponent<BaseInventoryComponent>()?.ActiveItem as MilitaryWeapon;
+		if ( !weapon.IsValid() )
+		{
+			Notify.Local( "Возьмите оружие в руки" );
+			return;
+		}
+
+		var current = weapon.CurrentPose();
+
+		if ( !string.IsNullOrWhiteSpace( x ) )
+		{
+			var offset = new Vector3( Num( x ), Num( y ), Num( z ) );
+			var angles = new Angles( Num( pitch ), Num( yaw ), Num( roll ) );
+			var size = string.IsNullOrWhiteSpace( scale ) ? current.Scale : Num( scale );
+			weapon.PreviewPose( offset, angles, size );
+			current = (offset, angles, size);
+		}
+
+		var line = $"\"ModelOffset\": [{F( current.Offset.x )}, {F( current.Offset.y )}, {F( current.Offset.z )}], "
+			+ $"\"ModelAngles\": [{F( current.Angles.pitch )}, {F( current.Angles.yaw )}, {F( current.Angles.roll )}], "
+			+ $"\"ModelScale\": {F( current.Scale )}";
+
+		Log.Info( $"[MilitaryRP] {weapon.WeaponId}: {line}" );
+		Notify.Local( $"{weapon.WeaponId}: {line}" );
+	}
+
+	static float Num( string text )
+		=> float.TryParse( text?.Replace( ',', '.' ), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value ) ? value : 0f;
+
+	static string F( float value ) => value.ToString( "0.###", System.Globalization.CultureInfo.InvariantCulture );
+
 	/// <summary>
 	/// First person: where the gun model sits relative to the camera (forward, left, up).
 	/// </summary>
@@ -163,6 +262,8 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 
 		foreach ( var renderer in gun.GetComponentsInChildren<ModelRenderer>( true ) )
 			renderer.RenderType = ModelRenderer.ShadowRenderType.Off;
+
+		ApplyModelPose( gun );
 
 		root.Enabled = true;
 		ViewModel = root;

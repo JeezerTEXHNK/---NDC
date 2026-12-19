@@ -86,6 +86,15 @@ public sealed class WeaponDefinition
 	public string WorldModel { get; set; }
 
 	/// <summary>
+	/// Optional fine-tuning of the model inside the world model prefab (relative to the hand):
+	/// offset forward/left/up, angles pitch/yaw/roll, uniform scale (0 = keep the prefab's).
+	/// Find values in game with mrp_weapon_pose and paste them here.
+	/// </summary>
+	public List<float> ModelOffset { get; set; }
+	public List<float> ModelAngles { get; set; }
+	public float ModelScale { get; set; }
+
+	/// <summary>
 	/// Where the weapon sits in front of the camera in first person: forward, left, up.
 	/// Empty = a default for the hold type.
 	/// </summary>

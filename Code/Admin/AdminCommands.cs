@@ -412,7 +412,7 @@ public static class AdminCommands
 
 		if ( target.GetComponent<SoldierHealth>() is { IsDead: true } ) { Reply( caller, "Игрок мёртв" ); return; }
 
-		if ( !Loadout.Give( target, weapon ) ) { Reply( caller, "Нет свободного слота" ); return; }
+		if ( !Loadout.Give( target, weapon, replace: true ) ) { Reply( caller, "Не удалось выдать" ); return; }
 
 		Audit( caller, $"{caller?.DisplayName} выдал {weapon.Name} → {target}" );
 	}

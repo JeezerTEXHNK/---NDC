@@ -178,7 +178,9 @@ public sealed class Armory : Component, Component.IPressable
 		}
 
 		var had = Loadout.Weapons( soldier ).Any( x => x.WeaponId == def.Id );
-		if ( !Loadout.Give( soldier, def ) )
+
+		// Taking a rifle while holding another one swaps them: one weapon per slot.
+		if ( !Loadout.Give( soldier, def, replace: true ) )
 		{
 			Notify.Send( caller, "Нет свободного слота — сдайте что-нибудь" );
 			return;
