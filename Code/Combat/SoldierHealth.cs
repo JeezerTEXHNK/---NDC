@@ -50,18 +50,67 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 			return;
 
 		var amount = damage.Damage;
-		if ( damage.Tags is not null && damage.Tags.Has( "head" ) )
-			amount *= combat.HeadshotMultiplier;
+
+		// Where it hit: the head uses HeadshotMultiplier, the rest comes from character.json.
+		var part = BodyParts.Classify( damage, GameObject );
+		var parts = CharacterCatalog.Config.BodyParts;
+		amount *= part switch
+		{
+			BodyPart.Head => combat.HeadshotMultiplier,
+			BodyPart.Arms => parts.Arms,
+			BodyPart.Legs => parts.Legs,
+			_ => parts.Torso,
+		};
+
+		// Attacker's "damage" perk, then the victim's armor and protection perks.
+		if ( attacker.IsValid() && attacker != Soldier )
+			amount *= 1f + Perks.Value( attacker, "damage" ) / 100f;
+
+		amount *= 1f - Perks.Protection( Soldier, part );
 
 		if ( amount <= 0 ) return;
 
 		Health = Math.Max( 0f, Health - amount );
+		_sinceDamage = 0;
 
 		if ( Health <= 0 )
 		{
 			var weaponName = damage.Weapon?.GetComponent<BaseInventoryItem>()?.DisplayName;
-			Die( attacker, weaponName );
+			var cause = string.IsNullOrEmpty( weaponName ) ? BodyParts.Where( part ) : $"{weaponName}, {BodyParts.Where( part )}";
+			Die( attacker, cause );
 		}
+	}
+
+	// ---------- regeneration (host) ----------
+
+	TimeSince _sinceDamage;
+
+	protected override void OnFixedUpdate()
+	{
+		if ( !Networking.IsHost || IsDead ) return;
+
+		var regen = CharacterCatalog.Config.Regen;
+		if ( regen.Delay <= 0 || regen.PerSecond <= 0 || _sinceDamage < regen.Delay ) return;
+
+		var limit = MaxHealth * Math.Clamp( regen.MaxFraction, 0f, 1f );
+		if ( Health >= limit ) return;
+
+		var speed = regen.PerSecond * (1f + Perks.Value( Soldier, "regen" ) / 100f);
+		Health = Math.Min( limit, Health + speed * Time.Delta );
+	}
+
+	/// <summary>
+	/// Host: max health follows the "health" perk. Raising it adds the difference to current health.
+	/// </summary>
+	public void RefreshMaxHealth()
+	{
+		if ( !Networking.IsHost ) return;
+
+		var max = Perks.MaxHealth( Soldier );
+		if ( MathF.Abs( max - MaxHealth ) < 0.01f ) return;
+
+		if ( !IsDead ) Health = Math.Clamp( Health + Math.Max( 0f, max - MaxHealth ), 0f, max );
+		MaxHealth = max;
 	}
 
 	/// <summary>
@@ -100,8 +149,9 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 	{
 		if ( !Networking.IsHost ) return;
 
-		MaxHealth = WeaponCatalog.Combat.MaxHealth;
+		MaxHealth = Perks.MaxHealth( Soldier );
 		Health = MaxHealth;
+		_sinceDamage = 0;
 		DeathText = null;
 
 		if ( !IsDead ) return;
@@ -117,6 +167,9 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 	public void SetHealth( float value )
 	{
 		if ( !Networking.IsHost || IsDead ) return;
+
+		// Losing health (mrp_hp) counts as damage for regeneration.
+		if ( value < Health ) _sinceDamage = 0;
 
 		Health = Math.Clamp( value, 0f, MaxHealth );
 		if ( Health <= 0 ) Die( null, "Убит администрацией" );

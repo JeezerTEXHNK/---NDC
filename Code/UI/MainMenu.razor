@@ -1,0 +1,310 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace MilitaryRP
+
+<root class="@(IsOpen ? "open" : "")">
+    @if ( IsOpen )
+    {
+        var me = Soldier.Local;
+
+        <div class="window">
+            <div class="header">
+                <div class="title"><i>badge</i>@($"{me.NumberText} {me.Nick}")</div>
+                <div class="who">@me.DisplayTitle</div>
+                <div class="tabs">
+                    <div class="tab @(_tab == Tab.Profile ? "active" : "")" onclick=@(() => _tab = Tab.Profile)><i>person</i>Профиль</div>
+                    <div class="tab @(_tab == Tab.Perks ? "active" : "")" onclick=@(() => _tab = Tab.Perks)><i>upgrade</i>@PerksTabTitle( me )</div>
+                    <div class="tab @(_tab == Tab.Help ? "active" : "")" onclick=@(() => _tab = Tab.Help)><i>help</i>Справка</div>
+                </div>
+            </div>
+
+            <div class="body">
+                @if ( _tab == Tab.Profile )
+                {
+                    <div class="columns">
+                        <div class="column">
+                            <div class="section-title">Служба</div>
+                            <div class="field"><span class="label">Подразделение</span><span class="value">@(me.Unit?.Name ?? "—")</span></div>
+                            <div class="field"><span class="label">Звание</span><span class="value">@(me.Rank?.Name ?? "—")</span></div>
+                            @if ( me.Service is not null )
+                            {
+                                <div class="field"><span class="label">Служба</span><span class="value">@me.Service.Name</span></div>
+                            }
+                            @if ( !string.IsNullOrWhiteSpace( me.Duty ) )
+                            {
+                                <div class="field"><span class="label">Должность</span><span class="value">@me.Duty</span></div>
+                            }
+                            @if ( me.StaffTitle is not null )
+                            {
+                                <div class="field"><span class="label">Администрация</span><span class="value">@me.StaffTitle</span></div>
+                            }
+                            <div class="field"><span class="label">Деньги</span><span class="value">@ProgressionCatalog.FormatMoney( me.Credits )</span></div>
+                            <div class="field"><span class="label">Жалованье</span><span class="value">@SalaryText( me )</span></div>
+
+                            <div class="section-title">Уровни</div>
+                            <div class="level-row">
+                                <div class="level-label">@($"Персонаж: {me.CharacterLevel}")</div>
+                                <div class="bar"><div class="fill" style="width: @(Percent( me.CharacterXp, me.CharacterLevel, ProgressionCatalog.Config.MaxCharacterLevel ))%;"></div></div>
+                                <div class="level-xp">@XpText( me.CharacterXp, me.CharacterLevel, ProgressionCatalog.Config.MaxCharacterLevel )</div>
+                            </div>
+                            <div class="level-row">
+                                <div class="level-label">@($"Подразделение: {me.UnitLevel}")</div>
+                                <div class="bar"><div class="fill" style="width: @(Percent( me.UnitXp, me.UnitLevel, ProgressionCatalog.Config.MaxUnitLevel ))%;"></div></div>
+                                <div class="level-xp">@XpText( me.UnitXp, me.UnitLevel, ProgressionCatalog.Config.MaxUnitLevel )</div>
+                            </div>
+
+                            <div class="section-title">Статистика</div>
+                            <div class="stats">
+                                <div class="stat"><div class="stat-value">@me.Kills</div><div class="stat-label">убийств</div></div>
+                                <div class="stat"><div class="stat-value">@me.Deaths</div><div class="stat-label">смертей</div></div>
+                                <div class="stat"><div class="stat-value">@KdText( me )</div><div class="stat-label">У/С</div></div>
+                                <div class="stat"><div class="stat-value">@PlaytimeText( me.PlaytimeSeconds )</div><div class="stat-label">в строю</div></div>
+                            </div>
+                        </div>
+
+                        <div class="column">
+                            <div class="section-title">Защита</div>
+                            @foreach ( var armor in CharacterCatalog.ArmorFor( me.UnitId ) )
+                            {
+                                <div class="armor"><i>@armor.Icon</i><span class="armor-name">@armor.Name</span><span class="armor-text">@armor.ProtectionText()</span></div>
+                            }
+                            @if ( !CharacterCatalog.ArmorFor( me.UnitId ).Any() )
+                            {
+                                <div class="empty">Бронежилета и шлема нет</div>
+                            }
+                            <div class="protection">
+                                @foreach ( var part in BodyParts.All )
+                                {
+                                    <div class="protection-part">
+                                        <div class="stat-value">@($"−{Perks.Protection( me, part ) * 100f:0}%")</div>
+                                        <div class="stat-label">@BodyParts.Name( part )</div>
+                                    </div>
+                                }
+                            </div>
+                            <div class="hint">@($"Итоговая защита: броня и перки, не больше {CharacterCatalog.Config.MaxProtection:0}%")</div>
+
+                            <div class="section-title">Награды</div>
+                            @foreach ( var award in me.Awards )
+                            {
+                                <div class="award"><i style="color: @award.Color;">@award.Icon</i><span>@award.Name</span></div>
+                            }
+                            @if ( !me.Awards.Any() )
+                            {
+                                <div class="empty">Наград пока нет</div>
+                            }
+                        </div>
+                    </div>
+                }
+                else if ( _tab == Tab.Perks )
+                {
+                    <div class="perk-summary">
+                        <div class="points">@PointsText( me )</div>
+                        <div class="spacer"></div>
+                        <div class="btn secondary @(me.SpentPerkPoints > 0 ? "" : "disabled")" onclick=@ResetPerks><i>restart_alt</i>@ResetText()</div>
+                    </div>
+
+                    <div class="perks">
+                        @foreach ( var perk in CharacterCatalog.Config.Perks )
+                        {
+                            var id = perk.Id;
+                            var level = Math.Min( me.PerkLevel( id ), perk.MaxLevel );
+                            var canBuy = level < perk.MaxLevel && Perks.FreePoints( me ) > 0;
+
+                            <div class="perk @(level > 0 ? "taken" : "")">
+                                <i class="perk-icon">@perk.Icon</i>
+                                <div class="perk-info">
+                                    <div class="perk-name">@perk.Name</div>
+                                    <div class="perk-effect">@PerkEffectText( perk, level )</div>
+                                    <div class="pips">
+                                        @for ( int i = 0; i < perk.MaxLevel; i++ )
+                                        {
+                                            <div class="pip @(i < level ? "on" : "")"></div>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="btn plus @(canBuy ? "" : "disabled")" onclick=@(() => Upgrade( id, canBuy ))><i>add</i></div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="columns">
+                        <div class="column">
+                            <div class="section-title">Клавиши</div>
+                            @foreach ( var line in Keys )
+                            {
+                                <div class="key-row"><span class="key">@line.Key</span><span>@line.Text</span></div>
+                            }
+                        </div>
+                        <div class="column">
+                            <div class="section-title">Чат (Enter)</div>
+                            @foreach ( var line in ChatSystem.Help )
+                            {
+                                <div class="help-line">@line</div>
+                            }
+                            <div class="section-title">Персонаж</div>
+                            <div class="help-line">Выносливость тратится на бег и прыжки, восстанавливается в покое.</div>
+                            <div class="help-line">@RegenHelp()</div>
+                            <div class="help-line">@($"Очко перков — за каждые {CharacterCatalog.Config.PerkPointsEveryLevels} уровня персонажа.")</div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="footer">
+                <div class="spacer"></div>
+                <div class="btn secondary" onclick=@(() => GameMenus.CloseAll())><i>close</i>Закрыть (F1 / Esc)</div>
+            </div>
+        </div>
+    }
+</root>
+
+@code
+{
+    enum Tab { Profile, Perks, Help }
+
+    Tab _tab = Tab.Profile;
+    RealTimeSince _sinceResetClick = 100;
+
+    record KeyLine( string Key, string Text );
+
+    static readonly KeyLine[] Keys =
+    {
+        new( "F1", "главное меню" ),
+        new( "TAB", "список игроков и карточки" ),
+        new( "Q", "радиальное меню" ),
+        new( "Enter", "чат" ),
+        new( "E", "использовать, оружейная" ),
+        new( "1–6", "оружие и снаряжение, 0 — убрать" ),
+        new( "Shift", "бег (тратит выносливость)" ),
+        new( "Пробел", "прыжок (тратит выносливость)" ),
+        new( "C", "вид от первого / третьего лица" ),
+        new( "Esc", "закрыть меню" ),
+    };
+
+    bool IsOpen => GameMenus.MainMenuOpen && Soldier.Local.IsValid();
+
+    protected override void OnUpdate()
+    {
+        if ( !Input.Keyboard.Pressed( "F1" ) ) return;
+        if ( !Soldier.Local.IsValid() ) return;
+
+        GameMenus.ToggleMainMenu();
+        StateHasChanged();
+    }
+
+    void Upgrade( string id, bool canBuy )
+    {
+        if ( !canBuy ) return;
+        Perks.RequestUpgrade( id );
+    }
+
+    /// <summary>
+    /// Paid reset needs a second click within 3 seconds.
+    /// </summary>
+    void ResetPerks()
+    {
+        var me = Soldier.Local;
+        if ( !me.IsValid() || me.SpentPerkPoints <= 0 ) return;
+
+        if ( _sinceResetClick > 3f )
+        {
+            _sinceResetClick = 0;
+            Notify.Local( "Нажмите ещё раз, чтобы сбросить перки" );
+            return;
+        }
+
+        _sinceResetClick = 100;
+        Perks.RequestReset();
+    }
+
+    static string PerksTabTitle( Soldier me )
+    {
+        var free = Perks.FreePoints( me );
+        return free > 0 ? $"Персонаж ({free})" : "Персонаж";
+    }
+
+    static string PointsText( Soldier me )
+    {
+        var total = Perks.TotalPoints( me.CharacterLevel );
+        return $"Свободно очков: {Perks.FreePoints( me )} из {total}";
+    }
+
+    static string ResetText()
+    {
+        var price = CharacterCatalog.Config.PerkResetPrice;
+        return price > 0 ? $"Сбросить ({ProgressionCatalog.FormatMoney( price )})" : "Сбросить";
+    }
+
+    static string PerkEffectText( PerkDefinition perk, int level )
+    {
+        if ( level <= 0 ) return $"За уровень: {perk.EffectText( 1 )}";
+        return $"Сейчас: {perk.EffectText( level )}";
+    }
+
+    static string SalaryText( Soldier me )
+    {
+        var minutes = ProgressionCatalog.Config.SalaryIntervalMinutes;
+        return $"{ProgressionCatalog.FormatMoney( Progression.Salary( me ) )} раз в {minutes:0.#} мин";
+    }
+
+    static string RegenHelp()
+    {
+        var regen = CharacterCatalog.Config.Regen;
+        if ( regen.Delay <= 0 || regen.PerSecond <= 0 ) return "Здоровье само не восстанавливается.";
+        return $"Здоровье восстанавливается через {regen.Delay:0} с без урона, {regen.PerSecond:0.#} ед./с.";
+    }
+
+    static float Percent( long xp, int level, int maxLevel )
+    {
+        if ( level >= maxLevel ) return 100f;
+        var need = ProgressionCatalog.XpToNext( level );
+        return need <= 0 ? 100f : Math.Clamp( xp * 100f / need, 0f, 100f );
+    }
+
+    static string XpText( long xp, int level, int maxLevel )
+    {
+        if ( level >= maxLevel ) return "макс.";
+        return $"{xp} / {ProgressionCatalog.XpToNext( level )}";
+    }
+
+    static string KdText( Soldier me ) => me.Deaths == 0 ? me.Kills.ToString() : $"{(float)me.Kills / me.Deaths:0.00}";
+
+    static string PlaytimeText( double seconds )
+    {
+        var hours = seconds / 3600.0;
+        return hours < 1 ? $"{(int)(seconds / 60)} мин" : $"{hours:0.#} ч";
+    }
+
+    protected override int BuildHash()
+    {
+        var hash = new HashCode();
+        hash.Add( GameMenus.MainMenuOpen );
+        if ( !GameMenus.MainMenuOpen ) return hash.ToHashCode();
+
+        hash.Add( _tab );
+
+        var me = Soldier.Local;
+        if ( me.IsValid() )
+        {
+            hash.Add( me.UnitId );
+            hash.Add( me.RankId );
+            hash.Add( me.ServiceId );
+            hash.Add( me.Duty );
+            hash.Add( me.CharacterLevel );
+            hash.Add( me.CharacterXp );
+            hash.Add( me.UnitLevel );
+            hash.Add( me.UnitXp );
+            hash.Add( me.Credits );
+            hash.Add( me.Kills );
+            hash.Add( me.Deaths );
+            hash.Add( me.AwardIds );
+            hash.Add( me.PerkLevels );
+            hash.Add( me.StaffGroup );
+        }
+
+        return hash.ToHashCode();
+    }
+}

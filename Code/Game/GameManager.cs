@@ -56,6 +56,7 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		WeaponCatalog.Load();
 		ProgressionCatalog.Load();
 		CommsConfig.Load();
+		CharacterCatalog.Load();
 	}
 
 	/// <summary>

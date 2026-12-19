@@ -28,6 +28,7 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 		var go = new GameObject( inventory.GameObject, false, $"weapon_{def.Id}" );
 		var weapon = go.AddComponent<MilitaryWeapon>();
 		weapon.Configure( def );
+		weapon.ApplyPerks( inventory.GetComponent<Soldier>() );
 
 		go.NetworkSpawn( false, inventory.Network.Owner );
 
@@ -102,6 +103,23 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 		};
 
 		UsableByNpcs = false;
+	}
+
+	/// <summary>
+	/// The "spread" perk of whoever receives the weapon. Set before network spawn, so the owner
+	/// (who simulates his own shots) gets the reduced spread.
+	/// </summary>
+	void ApplyPerks( Soldier soldier )
+	{
+		if ( IsEquipment ) return;
+
+		var reduce = Math.Clamp( Perks.Value( soldier, "spread" ) / 100f, 0f, 0.9f );
+		if ( reduce <= 0 ) return;
+
+		var ballistics = Ballistics;
+		ballistics.SpreadBase *= 1f - reduce;
+		ballistics.SpreadGrowth *= 1f - reduce;
+		Ballistics = ballistics;
 	}
 
 	/// <summary>

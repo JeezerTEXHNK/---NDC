@@ -23,7 +23,24 @@ public static class GameMenus
 	/// </summary>
 	public static bool RadialOpen { get; private set; }
 
-	public static bool AnyOpen => ScoreboardOpen || ArmoryId.HasValue || RadialOpen;
+	/// <summary>
+	/// Main menu (F1): profile, perks, help.
+	/// </summary>
+	public static bool MainMenuOpen { get; private set; }
+
+	public static bool AnyOpen => ScoreboardOpen || ArmoryId.HasValue || RadialOpen || MainMenuOpen;
+
+	public static void ToggleMainMenu()
+	{
+		if ( MainMenuOpen )
+		{
+			MainMenuOpen = false;
+			return;
+		}
+
+		CloseAll();
+		MainMenuOpen = true;
+	}
 
 	public static void ToggleScoreboard()
 	{
@@ -35,6 +52,7 @@ public static class GameMenus
 
 		ArmoryId = null;
 		RadialOpen = false;
+		MainMenuOpen = false;
 		ScoreboardOpen = true;
 	}
 
@@ -63,10 +81,17 @@ public static class GameMenus
 
 	public static void CloseRadial() => RadialOpen = false;
 
+	/// <summary>
+	/// mrp_menu — main menu, in case F1 is taken by something else.
+	/// </summary>
+	[ConCmd( "mrp_menu" )]
+	public static void MainMenuCmd() => ToggleMainMenu();
+
 	public static void OpenArmory( Guid armoryId )
 	{
 		ScoreboardOpen = false;
 		RadialOpen = false;
+		MainMenuOpen = false;
 		ArmoryId = armoryId;
 	}
 
@@ -76,6 +101,7 @@ public static class GameMenus
 	{
 		ScoreboardOpen = false;
 		RadialOpen = false;
+		MainMenuOpen = false;
 		ArmoryId = null;
 	}
 }

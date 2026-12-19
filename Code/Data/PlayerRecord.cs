@@ -51,6 +51,11 @@ public sealed class PlayerRecord
 	public List<AwardRecord> Awards { get; set; } = new();
 
 	/// <summary>
+	/// Perk id → level (config/character.json).
+	/// </summary>
+	public Dictionary<string, int> Perks { get; set; } = new();
+
+	/// <summary>
 	/// Time left in the detention cell. Survives a reconnect: leaving doesn't end an arrest.
 	/// </summary>
 	public float ArrestSecondsLeft { get; set; }

@@ -29,6 +29,48 @@ public sealed class Soldier : Component
 	[Sync( SyncFlags.FromHost )] public string AwardIds { get; set; }
 
 	/// <summary>
+	/// Perk levels, "health:2,stamina:1" (see <see cref="Perks"/>).
+	/// </summary>
+	[Sync( SyncFlags.FromHost )] public string PerkLevels { get; set; }
+
+	string _parsedPerks;
+	readonly Dictionary<string, int> _perkLevels = new();
+
+	/// <summary>
+	/// Level of a perk, 0 when not taken.
+	/// </summary>
+	public int PerkLevel( string id )
+	{
+		ParsePerks();
+		return _perkLevels.TryGetValue( id, out var level ) ? level : 0;
+	}
+
+	public int SpentPerkPoints
+	{
+		get
+		{
+			ParsePerks();
+			return _perkLevels.Values.Sum();
+		}
+	}
+
+	void ParsePerks()
+	{
+		var text = PerkLevels ?? "";
+		if ( text == _parsedPerks ) return;
+
+		_parsedPerks = text;
+		_perkLevels.Clear();
+
+		foreach ( var pair in text.Split( ',', StringSplitOptions.RemoveEmptyEntries ) )
+		{
+			var colon = pair.IndexOf( ':' );
+			if ( colon <= 0 || !int.TryParse( pair[(colon + 1)..], out var level ) ) continue;
+			_perkLevels[pair[..colon]] = level;
+		}
+	}
+
+	/// <summary>
 	/// In handcuffs: can't shoot, use equipment or take weapons, walks slowly.
 	/// </summary>
 	[Sync( SyncFlags.FromHost )] public bool IsCuffed { get; set; }
@@ -181,6 +223,7 @@ public sealed class Soldier : Component
 		Kills = Record.Kills;
 		Deaths = Record.Deaths;
 		AwardIds = string.Join( ",", (Record.Awards ?? new()).Select( x => x.Id ) );
+		PerkLevels = string.Join( ",", (Record.Perks ?? new()).Where( x => x.Value > 0 ).Select( x => $"{x.Key}:{x.Value}" ) );
 	}
 
 	/// <summary>
