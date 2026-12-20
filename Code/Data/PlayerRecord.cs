@@ -61,6 +61,23 @@ public sealed class PlayerRecord
 	public float ArrestSecondsLeft { get; set; }
 	public string ArrestReason { get; set; }
 
+	/// <summary>
+	/// Activity counters: type → total (see <see cref="DailyTasks.Types"/>).
+	/// </summary>
+	public Dictionary<string, long> Stats { get; set; } = new();
+
+	/// <summary>
+	/// Today's tasks. Replaced by a new set when the day changes.
+	/// </summary>
+	public DailyTasksRecord Daily { get; set; }
+
+	/// <summary>
+	/// Days in a row with every task done, and the last such day (<see cref="DailyTasks.Today"/>).
+	/// </summary>
+	public int TaskStreak { get; set; }
+	public int BestTaskStreak { get; set; }
+	public int LastAllDoneDay { get; set; }
+
 	public DateTime FirstJoinUtc { get; set; }
 	public DateTime LastSeenUtc { get; set; }
 	public double PlaytimeSeconds { get; set; }
@@ -92,4 +109,19 @@ public sealed class AwardRecord
 	public string Reason { get; set; }
 	public string GivenBy { get; set; }
 	public DateTime GivenUtc { get; set; }
+}
+
+public sealed class DailyTasksRecord
+{
+	public int Day { get; set; }
+	public List<DailyTaskProgress> Tasks { get; set; } = new();
+	public bool AllDoneRewarded { get; set; }
+	public bool Rerolled { get; set; }
+}
+
+public sealed class DailyTaskProgress
+{
+	public string Id { get; set; }
+	public int Progress { get; set; }
+	public bool Done { get; set; }
 }

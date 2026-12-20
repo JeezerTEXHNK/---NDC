@@ -33,6 +33,62 @@ public sealed class Soldier : Component
 	/// </summary>
 	[Sync( SyncFlags.FromHost )] public string PerkLevels { get; set; }
 
+	/// <summary>
+	/// Today's tasks and the streak, see <see cref="DailyTasks.BuildState"/>.
+	/// </summary>
+	[Sync( SyncFlags.FromHost )] public string TaskState { get; set; }
+
+	/// <summary>
+	/// Activity counters, "kill:12,heal:340".
+	/// </summary>
+	[Sync( SyncFlags.FromHost )] public string StatCounters { get; set; }
+
+	string _parsedTasks;
+	DailyTasks.View _taskView;
+
+	/// <summary>
+	/// Today's tasks, parsed from <see cref="TaskState"/>.
+	/// </summary>
+	public DailyTasks.View Tasks
+	{
+		get
+		{
+			var text = TaskState ?? "";
+			if ( _taskView is null || text != _parsedTasks )
+			{
+				_parsedTasks = text;
+				_taskView = DailyTasks.View.Parse( text );
+			}
+
+			return _taskView;
+		}
+	}
+
+	string _parsedStats;
+	readonly Dictionary<string, long> _stats = new();
+
+	/// <summary>
+	/// Value of an activity counter (<see cref="DailyTasks.Types"/>), 0 when never counted.
+	/// </summary>
+	public long Stat( string type )
+	{
+		var text = StatCounters ?? "";
+		if ( text != _parsedStats )
+		{
+			_parsedStats = text;
+			_stats.Clear();
+
+			foreach ( var pair in text.Split( ',', StringSplitOptions.RemoveEmptyEntries ) )
+			{
+				var colon = pair.IndexOf( ':' );
+				if ( colon <= 0 || !long.TryParse( pair[(colon + 1)..], out var value ) ) continue;
+				_stats[pair[..colon]] = value;
+			}
+		}
+
+		return _stats.GetValueOrDefault( type );
+	}
+
 	string _parsedPerks;
 	readonly Dictionary<string, int> _perkLevels = new();
 
@@ -201,6 +257,7 @@ public sealed class Soldier : Component
 		Duty = record.Duty;
 		CharacterLevel = record.CharacterLevel;
 		UnitLevel = record.GetUnitProgress( record.UnitId )?.Level ?? 1;
+		DailyTasks.EnsureToday( this, sync: false );
 		ApplyProgress();
 		PlaytimeSeconds = record.PlaytimeSeconds;
 		StaffGroup = AdminSystem.GetGroup( OwnerConnection ) ?? "";
@@ -224,6 +281,8 @@ public sealed class Soldier : Component
 		Deaths = Record.Deaths;
 		AwardIds = string.Join( ",", (Record.Awards ?? new()).Select( x => x.Id ) );
 		PerkLevels = string.Join( ",", (Record.Perks ?? new()).Where( x => x.Value > 0 ).Select( x => $"{x.Key}:{x.Value}" ) );
+		TaskState = DailyTasks.BuildState( Record );
+		StatCounters = DailyTasks.BuildStats( Record );
 	}
 
 	/// <summary>

@@ -88,11 +88,19 @@ public static class ChatSystem
 				break;
 
 			case "/me":
-				if ( rest.Length > 0 ) Local( sender, Config.LocalRadius, $"* {Name( sender )} {rest}" );
+				if ( rest.Length > 0 )
+				{
+					Local( sender, Config.LocalRadius, $"* {Name( sender )} {rest}" );
+					CountRoleplay( sender, rest );
+				}
 				break;
 
 			case "/do":
-				if ( rest.Length > 0 ) Local( sender, Config.LocalRadius, $"* {rest} ({Name( sender )})" );
+				if ( rest.Length > 0 )
+				{
+					Local( sender, Config.LocalRadius, $"* {rest} ({Name( sender )})" );
+					CountRoleplay( sender, rest );
+				}
 				break;
 
 			case "/try":
@@ -100,6 +108,7 @@ public static class ChatSystem
 				{
 					var success = Random.Shared.Next( 2 ) == 0;
 					Local( sender, Config.LocalRadius, $"* {Name( sender )} {rest} — {(success ? "удачно" : "неудачно")}" );
+					CountRoleplay( sender, rest );
 				}
 				break;
 
@@ -153,6 +162,22 @@ public static class ChatSystem
 		var position = sender.WorldPosition;
 		var hearers = Soldier.All.Where( x => x.WorldPosition.Distance( position ) <= radius );
 		Deliver( Connections( hearers ), line, SteamOf( sender ) );
+	}
+
+	static readonly Dictionary<long, RealTimeSince> _lastRoleplay = new();
+
+	/// <summary>
+	/// /me, /do and /try count towards tasks: a real sentence, at most one every 10 seconds.
+	/// </summary>
+	static void CountRoleplay( Soldier sender, string text )
+	{
+		if ( text.Trim().Length < 6 ) return;
+
+		var key = sender.SteamIdValue;
+		if ( _lastRoleplay.TryGetValue( key, out var since ) && since < 10f ) return;
+		_lastRoleplay[key] = 0;
+
+		DailyTasks.Count( sender, DailyTasks.Roleplay );
 	}
 
 	public static void Roll( Soldier sender, int sides )

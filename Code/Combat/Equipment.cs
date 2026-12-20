@@ -65,6 +65,7 @@ public static class Equipment
 		{
 			Notify.Send( caller, $"Вы оказали помощь: {target.Nick} +{healed} здоровья" );
 			Notify.Send( target.OwnerConnection, $"{user.Nick} оказал вам помощь: +{healed} здоровья" );
+			DailyTasks.Count( user, DailyTasks.Heal, healed );
 		}
 
 		return true;
@@ -107,6 +108,7 @@ public static class Equipment
 
 		Notify.Send( caller, $"Вы пополнили патроны: {target.Nick}" );
 		Notify.Send( target.OwnerConnection, $"{user.Nick} пополнил вам патроны" );
+		DailyTasks.Count( user, DailyTasks.Resupply );
 		return true;
 	}
 }

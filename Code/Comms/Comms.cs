@@ -102,6 +102,9 @@ public static class Comms
 		}
 
 		ChatSystem.Deliver( hearers, $"[Команда] {from}: {text}", sender.OwnerConnection?.SteamId.Value ?? 0 );
+
+		// Only a command someone else heard counts towards tasks.
+		if ( hearers.Count > 1 ) DailyTasks.Count( sender, DailyTasks.Command );
 	}
 
 	[Rpc.Host]
@@ -132,6 +135,7 @@ public static class Comms
 
 		var unit = sender.Unit;
 		ChatSystem.Deliver( members, $"[Рация {unit?.ShortName ?? unit?.Name}] {sender.Rank?.Name} {sender.Nick}: {report.Text}", 0 );
+		DailyTasks.Count( sender, DailyTasks.Report );
 	}
 
 	[Rpc.Host]
@@ -141,6 +145,7 @@ public static class Comms
 		if ( sender is null || index < 0 || index >= Config.Gestures.Count ) return;
 
 		ChatSystem.Local( sender, Config.LocalRadius, $"* {ChatSystem.Name( sender )} {Config.Gestures[index]}" );
+		DailyTasks.Count( sender, DailyTasks.Gesture );
 	}
 
 	[Rpc.Host]

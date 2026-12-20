@@ -213,6 +213,12 @@ public static class AdminCommands
 	[ConCmd( "mrp_perkreset" )]
 	public static void PerkResetCmd( int number ) => RequestPerkReset( number );
 
+	/// <summary>
+	/// mrp_tasks_reset 53 — new daily tasks for a player (the streak is kept).
+	/// </summary>
+	[ConCmd( "mrp_tasks_reset" )]
+	public static void TasksResetCmd( int number ) => RequestTasksReset( number );
+
 	[ConCmd( "mrp_gag" )]
 	public static void GagCmd( int number, int seconds = 600 ) => RequestGag( number, seconds );
 
@@ -676,8 +682,10 @@ public static class AdminCommands
 		var error = Police.CheckArrest( caller, target, seconds );
 		if ( error is not null ) { Reply( caller, $"Отказано: {error}" ); return; }
 
-		var by = Soldier.FindByConnection( caller )?.ToString() ?? caller?.DisplayName ?? "консоль";
+		var officer = Soldier.FindByConnection( caller );
+		var by = officer?.ToString() ?? caller?.DisplayName ?? "консоль";
 		Police.Arrest( target, seconds, reason, by );
+		if ( officer != target ) DailyTasks.Count( officer, DailyTasks.Arrest );
 		Audit( caller, $"{caller?.DisplayName} арестовал {target} на {Police.FormatTime( seconds )}: {target.ArrestReason}" );
 	}
 
@@ -769,6 +777,20 @@ public static class AdminCommands
 		Perks.Reset( target );
 		Notify.Send( target.OwnerConnection, "Администрация сбросила ваши перки: очки можно распределить заново (F1)" );
 		Audit( caller, $"{caller?.DisplayName} сбросил перки {target}" );
+	}
+
+	[Rpc.Host]
+	public static void RequestTasksReset( int number )
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsAdmin( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var target = Soldier.FindByNumber( number );
+		if ( target?.Record is null || target.IsBot ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		DailyTasks.Reset( target );
+		Notify.Send( target.OwnerConnection, "Администрация выдала вам новые задания на сегодня (F1 → Задания)" );
+		Audit( caller, $"{caller?.DisplayName} сбросил задания {target}" );
 	}
 
 	[Rpc.Host]
