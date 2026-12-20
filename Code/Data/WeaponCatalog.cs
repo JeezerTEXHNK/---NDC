@@ -7,6 +7,11 @@ public static class WeaponCatalog
 {
 	public const string ConfigPath = "config/weapons.json";
 
+	/// <summary>
+	/// Hotbar slots (keys 1..9).
+	/// </summary>
+	public const int MaxSlots = 9;
+
 	static WeaponConfig _config;
 	static Dictionary<string, WeaponDefinition> _weapons = new();
 
@@ -59,6 +64,9 @@ public static class WeaponCatalog
 		config.Weapons ??= new();
 		config.Combat ??= new();
 
+		// Grenade types are checked against it below.
+		ExplosivesCatalog.EnsureLoaded();
+
 		_config = config;
 		_weapons = new();
 
@@ -87,8 +95,24 @@ public static class WeaponCatalog
 		if ( needsModel && (string.IsNullOrEmpty( weapon.WorldModel ) || GameObject.GetPrefab( weapon.WorldModel ) is null) )
 			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': world model '{weapon.WorldModel}' not found." );
 
-		if ( weapon.IsEquipment && weapon.Kind is not (Equipment.Medkit or Equipment.AmmoPack or Equipment.Handcuffs) )
-			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': unknown Kind '{weapon.Kind}' (medkit, ammo_pack, handcuffs)." );
+		if ( weapon.IsEquipment && !Equipment.KnownKinds.Contains( weapon.Kind ) )
+			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': unknown Kind '{weapon.Kind}' (launcher, {string.Join( ", ", Equipment.KnownKinds )})." );
+
+		if ( weapon.Kind == Equipment.Grenades )
+		{
+			if ( weapon.Grenades is not { Count: > 0 } )
+				Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': grenades without \"Grenades\" counts." );
+
+			foreach ( var type in weapon.Grenades?.Keys ?? Enumerable.Empty<string>() )
+			{
+				if ( ExplosivesCatalog.GetGrenade( type ) is null )
+					Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': grenade type '{type}' is not in {ExplosivesCatalog.ConfigPath}." );
+			}
+		}
+
+		if ( (weapon.IsLauncher || weapon.Kind is Equipment.C4 or Equipment.Tripwire)
+			&& (string.IsNullOrEmpty( weapon.Projectile ) || GameObject.GetPrefab( weapon.Projectile ) is null) )
+			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': projectile prefab '{weapon.Projectile}' not found." );
 
 		if ( weapon.FirstPersonOffset is { Count: > 0 and not 3 } )
 			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': FirstPersonOffset needs 3 numbers [forward, left, up]." );
@@ -102,8 +126,8 @@ public static class WeaponCatalog
 				Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': sound '{sound}' not found." );
 		}
 
-		if ( weapon.Slot < 1 || weapon.Slot > 6 )
-			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': slot must be 1..6." );
+		if ( weapon.Slot < 1 || weapon.Slot > MaxSlots )
+			Log.Warning( $"[MilitaryRP] Weapon '{weapon.Id}': slot must be 1..{MaxSlots}." );
 
 		foreach ( var unitId in weapon.Units )
 		{

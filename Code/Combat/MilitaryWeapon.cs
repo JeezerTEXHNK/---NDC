@@ -8,7 +8,7 @@ namespace MilitaryRP;
 /// network-spawns it, so clients receive the host's numbers and never read their own copy of the config.
 /// </summary>
 [Title( "Military Weapon" ), Category( "Military RP" ), Icon( "gps_fixed" )]
-public sealed class MilitaryWeapon : BaseCombatWeapon
+public sealed partial class MilitaryWeapon : BaseCombatWeapon
 {
 	/// <summary>
 	/// Id from config/weapons.json.
@@ -69,7 +69,9 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 			StartingAmmo = 0;
 			PrimaryAmmoType = null;
 
-			PrimaryDelay = Math.Max( def.Delay, 0.3f );
+			PrimaryDelay = def.Kind == Equipment.Grenades
+				? Math.Max( ExplosivesCatalog.Config.ThrowDelay, 0.3f )
+				: Math.Max( def.Delay, 0.3f );
 			SecondaryDelay = PrimaryDelay;
 			PrimaryAutomatic = false;
 			SecondaryAutomatic = false;
@@ -108,6 +110,8 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 		};
 
 		UsableByNpcs = false;
+
+		ConfigureExplosives( def );
 	}
 
 	/// <summary>
@@ -293,6 +297,16 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 	public bool IsEquipment => Definition?.IsEquipment ?? false;
 
 	/// <summary>
+	/// Rocket launcher: a firearm whose shots are rockets.
+	/// </summary>
+	public bool IsLauncher => Definition?.IsLauncher ?? false;
+
+	/// <summary>
+	/// Equipment kind from the config ("grenades", "c4", ...), empty for firearms.
+	/// </summary>
+	public string Kind => Definition?.Kind ?? "";
+
+	/// <summary>
 	/// Uses left, or -1 when unlimited.
 	/// </summary>
 	public int UsesLeft => IsEquipment && UsesAmmo ? Clip1 : -1;
@@ -310,25 +324,57 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 		if ( HolderHealth is { IsDead: true } ) return false;
 		if ( HolderSoldier is { IsRestrained: true } ) return false;
 		if ( NextSecondaryFire > 0 ) return false;
-		return HasPrimaryAmmo();
+
+		return Kind switch
+		{
+			// ПКМ zooms while held, it isn't a "shot".
+			Equipment.Binoculars => false,
+
+			// The detonator and taking a wire down work with no charges left in the bag.
+			Equipment.C4 or Equipment.Tripwire => true,
+
+			_ => HasPrimaryAmmo(),
+		};
 	}
 
 	public override bool CanReload() => !IsEquipment && base.CanReload();
 
 	public override void PrimaryAttack()
 	{
+		if ( IsLauncher )
+		{
+			FireRocket();
+			return;
+		}
+
 		if ( !IsEquipment )
 		{
 			base.PrimaryAttack();
 			return;
 		}
 
-		UseEquipment( false );
+		switch ( Kind )
+		{
+			case Equipment.Grenades: ThrowGrenade( false ); break;
+			case Equipment.C4:
+			case Equipment.Tripwire: PlaceCharge(); break;
+			case Equipment.Binoculars: MarkTarget(); break;
+			default: UseEquipment( false ); break;
+		}
 	}
 
 	public override void SecondaryAttack()
 	{
-		if ( IsEquipment ) UseEquipment( true );
+		if ( !IsEquipment ) return;
+
+		switch ( Kind )
+		{
+			case Equipment.Grenades: ThrowGrenade( true ); break;
+			case Equipment.C4: RequestDetonate(); break;
+			case Equipment.Tripwire: RequestRemovePlaced(); break;
+			case Equipment.Binoculars: break;
+			default: UseEquipment( true ); break;
+		}
 	}
 
 	// ---------- equipment ----------
@@ -461,6 +507,9 @@ public sealed class MilitaryWeapon : BaseCombatWeapon
 	public override void DrawCrosshair( Painter painter, Vector2 center )
 	{
 		using var scope = painter.Scope();
+
+		// Binoculars draw their own reticle (HUD).
+		if ( IsZoomed ) return;
 
 		if ( IsEquipment )
 		{

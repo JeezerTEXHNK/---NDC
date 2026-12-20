@@ -44,12 +44,11 @@ public static class Loadout
 	}
 
 	/// <summary>
-	/// Full magazine and at least the configured reserve.
+	/// Full magazine (all uses, all grenades) and at least the configured reserve.
 	/// </summary>
 	static void Refill( BaseInventoryComponent inventory, MilitaryWeapon weapon )
 	{
-		if ( weapon.UsesClips )
-			weapon.Clip1 = weapon.ClipMaxSize;
+		weapon.RefillUses();
 
 		var ammo = weapon.PrimaryAmmoType;
 		if ( ammo is not null && inventory.GetAmmo( ammo ) < weapon.StartingAmmo )

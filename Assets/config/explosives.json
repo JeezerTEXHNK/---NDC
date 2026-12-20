@@ -1,0 +1,50 @@
+{
+  "ThrowSpeed": 850,
+  "ShortThrowSpeed": 380,
+  "ThrowDelay": 1.2,
+
+  "ExplosionPrefab": "/prefabs/engine/explosion_med.prefab",
+  "SmokePrefab": "prefabs/explosives/smoke_cloud.prefab",
+  "FlashSound": "sounds/explosives/mrp_flashbang.sound",
+
+  "PlacedLifetime": 900,
+  "PlaceRange": 110,
+  "TripwireArmTime": 3,
+  "TripwireDelay": 0.6,
+  "TripwireLength": 220,
+  "TripwireIgnoresOwnUnit": true,
+
+  "Grenades": [
+    {
+      "Id": "frag",
+      "Name": "Осколочная граната Ф-1",
+      "ShortName": "Ф-1",
+      "Effect": "frag",
+      "Prefab": "prefabs/explosives/frag_thrown.prefab",
+      "Fuse": 3.5,
+      "Radius": 380,
+      "Damage": 160,
+      "Force": 1
+    },
+    {
+      "Id": "smoke",
+      "Name": "Дымовая граната",
+      "ShortName": "Дым",
+      "Effect": "smoke",
+      "Prefab": "prefabs/explosives/smoke_thrown.prefab",
+      "Fuse": 1.5,
+      "Radius": 250,
+      "Duration": 30
+    },
+    {
+      "Id": "flash",
+      "Name": "Светошумовая граната",
+      "ShortName": "Свето",
+      "Effect": "flash",
+      "Prefab": "prefabs/explosives/flash_thrown.prefab",
+      "Fuse": 1.8,
+      "Radius": 750,
+      "Duration": 5
+    }
+  ]
+}

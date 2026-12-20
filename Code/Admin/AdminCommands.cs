@@ -216,6 +216,12 @@ public static class AdminCommands
 	[ConCmd( "mrp_gag" )]
 	public static void GagCmd( int number, int seconds = 600 ) => RequestGag( number, seconds );
 
+	/// <summary>
+	/// mrp_clear_explosives — removes every C4, tripwire, flying grenade, rocket and smoke screen.
+	/// </summary>
+	[ConCmd( "mrp_clear_explosives" )]
+	public static void ClearExplosivesCmd() => RequestClearExplosives();
+
 	[ConCmd( "mrp_spectate" )]
 	public static void SpectateCmd( int number = 0 )
 	{
@@ -763,6 +769,17 @@ public static class AdminCommands
 		Perks.Reset( target );
 		Notify.Send( target.OwnerConnection, "Администрация сбросила ваши перки: очки можно распределить заново (F1)" );
 		Audit( caller, $"{caller?.DisplayName} сбросил перки {target}" );
+	}
+
+	[Rpc.Host]
+	public static void RequestClearExplosives()
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsEventMaster( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var removed = Explosives.ClearAll();
+		Reply( caller, $"Убрано взрывчатки: {removed}" );
+		Audit( caller, $"{caller?.DisplayName} убрал всю взрывчатку ({removed})" );
 	}
 
 	[Rpc.Host]
