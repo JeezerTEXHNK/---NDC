@@ -74,9 +74,27 @@
                 @if ( weapon is MilitaryWeapon { IsEquipment: true } item )
                 {
                     <div class="counts">
-                        <span class="clip">@(item.UsesLeft < 0 ? "∞" : item.UsesLeft.ToString())</span>
-                        <span class="reserve">исп.</span>
+                        @if ( item.Kind == Equipment.Grenades )
+                        {
+                            foreach ( var stock in item.GrenadeStock() )
+                            {
+                                <span class="grenade @(stock.Type == item.CurrentGrenade ? "selected" : "") @(stock.Count <= 0 ? "empty" : "")">@($"{stock.Type.Label} ×{stock.Count}")</span>
+                            }
+                        }
+                        else if ( item.Kind == Equipment.Binoculars )
+                        {
+                            <span class="reserve">@($"×{BinocularZoom( item )}")</span>
+                        }
+                        else
+                        {
+                            <span class="clip">@(item.UsesLeft < 0 ? "∞" : item.UsesLeft.ToString())</span>
+                            <span class="reserve">исп.</span>
+                        }
                     </div>
+                    @if ( item.Kind is Equipment.C4 or Equipment.Tripwire )
+                    {
+                        <div class="placed">@($"Установлено: {item.PlacedCount()} из {item.Definition?.MaxPlaced}")</div>
+                    }
                     <div class="equipment-hint">@EquipmentHint( item )</div>
                 }
                 else
@@ -90,6 +108,16 @@
                 {
                     <div class="reloading">перезарядка...</div>
                 }
+            </div>
+        }
+
+        @if ( !dead && weapon is MilitaryWeapon { IsZoomed: true } )
+        {
+            <div class="binoculars">
+                <div class="binoculars-cross-h"></div>
+                <div class="binoculars-cross-v"></div>
+                <div class="binoculars-range">@RangeText()</div>
+                <div class="binoculars-hint">ЛКМ — отметить цель для подразделения</div>
             </div>
         }
 
@@ -176,6 +204,11 @@
             <div class="notice">@text</div>
         }
     </div>
+
+    @if ( Explosives.FlashAmount > 0 )
+    {
+        <div class="flashbang" style="opacity: @(Explosives.FlashAmount.ToString( "0.###", System.Globalization.CultureInfo.InvariantCulture ));"></div>
+    }
 </root>
 
 @code
@@ -219,8 +252,31 @@
         Equipment.Medkit => "ЛКМ — лечить бойца, ПКМ — себя",
         Equipment.AmmoPack => "ЛКМ — пополнить патроны бойцу",
         Equipment.Handcuffs => "ЛКМ — надеть наручники, ПКМ — снять",
+        Equipment.Grenades => "ЛКМ — бросить, ПКМ — бросить недалеко, R — другая граната",
+        Equipment.C4 => "ЛКМ — установить заряд, ПКМ — подорвать все",
+        Equipment.Tripwire => "ЛКМ — поставить растяжку, ПКМ — снять свою рядом",
+        Equipment.Binoculars => "ПКМ (держать) — смотреть, ЛКМ — отметить цель",
         _ => ""
     };
+
+    static string BinocularZoom( MilitaryWeapon item )
+    {
+        var fov = item.Definition?.Amount ?? 0;
+        if ( fov <= 1 ) fov = 15;
+        return $"{MathF.Round( 90f / fov ):0}";
+    }
+
+    /// <summary>
+    /// Distance to what the binoculars look at.
+    /// </summary>
+    static string RangeText()
+    {
+        var camera = Game.ActiveScene?.Camera;
+        if ( !camera.IsValid() ) return "";
+
+        var meters = camera.WorldPosition.Distance( Comms.AimPoint() ) * 0.0254f;
+        return meters >= 150f ? $"Дальность: {meters:0} м" : $"Дальность: {meters:0.0} м";
+    }
 
     static string ArrestTime( int seconds ) => seconds >= 3600
         ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}"
@@ -293,6 +349,9 @@
         hash.Add( Comms.AnnouncementVisible );
         if ( markers > 0 ) hash.Add( RealTime.Now );
 
+        // The flash fades and the binocular range follows the view every frame.
+        if ( Explosives.FlashAmount > 0 ) hash.Add( RealTime.Now );
+
         var soldier = Soldier.Local;
         if ( !soldier.IsValid() ) return hash.ToHashCode();
 
@@ -342,6 +401,15 @@
                 hash.Add( weapon.Clip1 );
                 hash.Add( weapon.Ammo1 );
                 hash.Add( weapon.IsReloading );
+            }
+
+            if ( inventory.ActiveItem is MilitaryWeapon military )
+            {
+                hash.Add( military.GrenadeCounts );
+                hash.Add( military.CurrentGrenade?.Id );
+                hash.Add( military.IsZoomed );
+                if ( military.IsZoomed ) hash.Add( RealTime.Now );
+                if ( military.Kind is Equipment.C4 or Equipment.Tripwire ) hash.Add( military.PlacedCount() );
             }
         }
 

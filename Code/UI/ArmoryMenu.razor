@@ -85,6 +85,21 @@
 
     static string Stats( WeaponDefinition def )
     {
+        switch ( def.Kind )
+        {
+            case Equipment.Grenades:
+                return string.Join( " · ", (def.Grenades ?? new()).Select( x => $"{ExplosivesCatalog.GetGrenade( x.Key )?.Label ?? x.Key} ×{x.Value}" ) );
+            case Equipment.C4:
+            case Equipment.Tripwire:
+                return $"урон {def.Damage:0} · радиус {def.BlastRadius * 0.0254f:0} м · {def.ClipSize} шт.";
+            case Equipment.Binoculars:
+                return $"увеличение ×{90f / Math.Max( def.Amount, 1f ):0} · отметка цели для подразделения";
+            case "launcher":
+                return $"урон {def.Damage:0} · радиус {def.BlastRadius * 0.0254f:0} м · выстрелов {def.ClipSize + def.ReserveAmmo}";
+        }
+
+        if ( def.IsEquipment ) return def.ClipSize > 0 ? $"{def.ClipSize} исп." : "без ограничений";
+
         var damage = def.Pellets > 1 ? $"{def.Damage:0}×{def.Pellets}" : $"{def.Damage:0}";
         var mode = def.Automatic ? "автомат." : "одиночн.";
         return $"урон {damage} · магазин {def.ClipSize} · запас {def.ReserveAmmo} · {mode}";

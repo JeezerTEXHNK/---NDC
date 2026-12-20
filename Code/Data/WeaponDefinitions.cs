@@ -57,14 +57,43 @@ public sealed class WeaponDefinition
 	public string Name { get; set; }
 
 	/// <summary>
-	/// Empty for a firearm. Equipment: "medkit" (ЛКМ heals the soldier you look at, ПКМ yourself),
-	/// "ammo_pack" (ЛКМ refills the ammo of the soldier you look at), "handcuffs" (ЛКМ cuff, ПКМ uncuff).
+	/// Empty for a firearm. "launcher" is a firearm that fires rockets (see <see cref="Projectile"/>).
+	/// Equipment: "medkit" (ЛКМ heals the soldier you look at, ПКМ yourself),
+	/// "ammo_pack" (ЛКМ refills the ammo of the soldier you look at), "handcuffs" (ЛКМ cuff, ПКМ uncuff),
+	/// "grenades" (ЛКМ throw, ПКМ short throw, R next type; counts in <see cref="Grenades"/>),
+	/// "c4" (ЛКМ plant, ПКМ detonate all), "tripwire" (ЛКМ set up, ПКМ remove your own),
+	/// "binoculars" (ПКМ zoom, ЛКМ mark the target for the unit).
 	/// For equipment ClipSize is the number of uses (0 = unlimited), refilled at the armory.
 	/// </summary>
 	public string Kind { get; set; }
 
 	/// <summary>
-	/// Equipment: health restored (medkit). Unused by firearms.
+	/// "grenades": how many of each type from config/explosives.json, e.g. { "frag": 2, "smoke": 1 }.
+	/// </summary>
+	public Dictionary<string, int> Grenades { get; set; }
+
+	/// <summary>
+	/// "launcher", "c4", "tripwire": blast radius (units). Damage is the damage in the centre.
+	/// </summary>
+	public float BlastRadius { get; set; } = 250;
+
+	/// <summary>
+	/// "c4", "tripwire": how many one soldier may have set up at once.
+	/// </summary>
+	public int MaxPlaced { get; set; } = 3;
+
+	/// <summary>
+	/// "launcher": prefab of the rocket in flight, "c4" / "tripwire": prefab of the placed charge.
+	/// </summary>
+	public string Projectile { get; set; }
+
+	/// <summary>
+	/// "launcher": rocket speed, units per second.
+	/// </summary>
+	public float ProjectileSpeed { get; set; } = 2200;
+
+	/// <summary>
+	/// Equipment: health restored (medkit), field of view when zoomed (binoculars). Unused by firearms.
 	/// </summary>
 	public float Amount { get; set; }
 
@@ -73,10 +102,15 @@ public sealed class WeaponDefinition
 	/// </summary>
 	public float UseRange { get; set; } = 120;
 
-	public bool IsEquipment => !string.IsNullOrEmpty( Kind );
+	/// <summary>
+	/// A rocket launcher: shoots and reloads like a firearm.
+	/// </summary>
+	public bool IsLauncher => Kind == "launcher";
+
+	public bool IsEquipment => !string.IsNullOrEmpty( Kind ) && !IsLauncher;
 
 	/// <summary>
-	/// Hotbar slot, starting at 1 (keys 1..6).
+	/// Hotbar slot, starting at 1 (keys 1..9).
 	/// </summary>
 	public int Slot { get; set; } = 1;
 

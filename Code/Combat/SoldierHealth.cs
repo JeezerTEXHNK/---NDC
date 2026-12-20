@@ -52,7 +52,9 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 		var amount = damage.Damage;
 
 		// Where it hit: the head uses HeadshotMultiplier, the rest comes from character.json.
-		var part = BodyParts.Classify( damage, GameObject );
+		// A blast hits the whole body: counted as the torso (the vest helps against it).
+		var blast = damage.Tags.Has( Explosives.DamageTag );
+		var part = blast ? BodyPart.Torso : BodyParts.Classify( damage, GameObject );
 		var parts = CharacterCatalog.Config.BodyParts;
 		amount *= part switch
 		{
@@ -75,8 +77,17 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 
 		if ( Health <= 0 )
 		{
-			var weaponName = damage.Weapon?.GetComponent<BaseInventoryItem>()?.DisplayName;
-			var cause = string.IsNullOrEmpty( weaponName ) ? BodyParts.Where( part ) : $"{weaponName}, {BodyParts.Where( part )}";
+			string cause;
+			if ( blast )
+			{
+				var source = damage.Weapon?.GetComponent<BlastSource>()?.WeaponName;
+				cause = string.IsNullOrEmpty( source ) ? "взрыв" : $"{source}, взрыв";
+			}
+			else
+			{
+				var weaponName = damage.Weapon?.GetComponent<BaseInventoryItem>()?.DisplayName;
+				cause = string.IsNullOrEmpty( weaponName ) ? BodyParts.Where( part ) : $"{weaponName}, {BodyParts.Where( part )}";
+			}
 			Die( attacker, cause );
 		}
 	}

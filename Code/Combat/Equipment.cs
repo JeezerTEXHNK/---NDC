@@ -9,6 +9,15 @@ public static class Equipment
 	public const string Medkit = "medkit";
 	public const string AmmoPack = "ammo_pack";
 	public const string Handcuffs = "handcuffs";
+	public const string Grenades = "grenades";
+	public const string C4 = "c4";
+	public const string Tripwire = "tripwire";
+	public const string Binoculars = "binoculars";
+
+	/// <summary>
+	/// Every equipment Kind the game understands.
+	/// </summary>
+	public static readonly string[] KnownKinds = { Medkit, AmmoPack, Handcuffs, Grenades, C4, Tripwire, Binoculars };
 
 	/// <summary>
 	/// Does this button use the item on its holder rather than on whoever he looks at?
@@ -77,7 +86,8 @@ public static class Equipment
 		if ( !inventory.IsValid() ) return false;
 
 		var given = false;
-		foreach ( var weapon in Loadout.Weapons( target ).Where( x => !x.IsEquipment ) )
+		// Rockets only come from the armory.
+		foreach ( var weapon in Loadout.Weapons( target ).Where( x => !x.IsEquipment && !x.IsLauncher ) )
 		{
 			var ammo = weapon.PrimaryAmmoType;
 			if ( ammo is null ) continue;

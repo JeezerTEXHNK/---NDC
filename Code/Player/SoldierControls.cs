@@ -1,14 +1,14 @@
 namespace MilitaryRP;
 
 /// <summary>
-/// Weapon selection keys for the local player: 1-6 pick a slot (pressing the same slot again lowers
+/// Weapon selection keys for the local player: 1-9 pick a slot (pressing the same slot again lowers
 /// the weapon), 0 lowers it, mouse wheel / mouse 4-5 cycle. Switching itself is routed through the host
 /// by the engine inventory.
 /// </summary>
 [Title( "Soldier Controls" ), Category( "Military RP" ), Icon( "keyboard" )]
 public sealed class SoldierControls : Component
 {
-	static readonly string[] SlotActions = { "Slot1", "Slot2", "Slot3", "Slot4", "Slot5", "Slot6" };
+	static readonly string[] SlotActions = { "Slot1", "Slot2", "Slot3", "Slot4", "Slot5", "Slot6", "Slot7", "Slot8", "Slot9" };
 
 	protected override void OnUpdate()
 	{

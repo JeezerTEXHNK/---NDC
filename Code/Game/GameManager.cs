@@ -57,6 +57,7 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		ProgressionCatalog.Load();
 		CommsConfig.Load();
 		CharacterCatalog.Load();
+		ExplosivesCatalog.Load();
 	}
 
 	/// <summary>
@@ -154,7 +155,12 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		_sessionStart.Remove( channel.Id );
 		_online.Remove( channel.SteamId.Value );
 
-		if ( soldier.IsValid() ) soldier.GameObject.Destroy();
+		if ( soldier.IsValid() )
+		{
+			// C4 and tripwires of someone who left can't be removed or set off by him any more.
+			Explosives.RemoveOwnedBy( soldier.CharacterNumber );
+			soldier.GameObject.Destroy();
+		}
 	}
 
 	protected override void OnFixedUpdate()
@@ -278,7 +284,7 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 
 		var inventory = go.AddComponent<BaseInventoryComponent>();
 		inventory.Behaviour = BaseInventoryComponent.InventoryBehaviour.Hotbar;
-		inventory.MaxSlots = 6;
+		inventory.MaxSlots = WeaponCatalog.MaxSlots;
 
 		return go;
 	}
