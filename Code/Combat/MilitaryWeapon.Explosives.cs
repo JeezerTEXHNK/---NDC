@@ -182,6 +182,7 @@ public sealed partial class MilitaryWeapon
 		var velocity = carried + direction.Normal * speed + Vector3.Up * (shortThrow ? 60f : 100f);
 
 		ThrownGrenade.Throw( type, user, start, velocity );
+		DailyTasks.Count( user, DailyTasks.Throw );
 	}
 
 	/// <summary>
@@ -292,6 +293,7 @@ public sealed partial class MilitaryWeapon
 
 		go.Enabled = true;
 		go.NetworkSpawn( true, null );
+		DailyTasks.Count( user, DailyTasks.Plant );
 
 		if ( UsesAmmo ) Clip1 = Math.Max( 0, Clip1 - 1 );
 
@@ -396,6 +398,7 @@ public sealed partial class MilitaryWeapon
 		if ( UsesClips ) Clip1 = Math.Max( 0, Clip1 - 1 );
 
 		Rocket.Launch( Definition, user, start, direction.Normal );
+		DailyTasks.Count( user, DailyTasks.Rocket );
 	}
 
 	// ---------- binoculars ----------

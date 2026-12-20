@@ -39,6 +39,7 @@ public static class Police
 		Notify.Send( caller, $"Вы надели наручники: {target.Nick}" );
 		Notify.Send( target.OwnerConnection, $"{user.Nick} надел на вас наручники" );
 		Log.Info( $"[MilitaryRP] {user} надел наручники на {target}" );
+		DailyTasks.Count( user, DailyTasks.Cuff );
 		return true;
 	}
 

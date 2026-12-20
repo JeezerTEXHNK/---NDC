@@ -15,6 +15,9 @@
                 <div class="tabs">
                     <div class="tab @(_tab == Tab.Profile ? "active" : "")" onclick=@(() => _tab = Tab.Profile)><i>person</i>Профиль</div>
                     <div class="tab @(_tab == Tab.Perks ? "active" : "")" onclick=@(() => _tab = Tab.Perks)><i>upgrade</i>@PerksTabTitle( me )</div>
+                    <div class="tab @(_tab == Tab.Tasks ? "active" : "")" onclick=@(() => _tab = Tab.Tasks)><i>assignment</i>@TasksTabTitle( me )</div>
+                    <div class="tab @(_tab == Tab.Stats ? "active" : "")" onclick=@(() => _tab = Tab.Stats)><i>leaderboard</i>Статистика</div>
+                    <div class="tab @(_tab == Tab.Units ? "active" : "")" onclick=@(() => _tab = Tab.Units)><i>groups</i>Подразделения</div>
                     <div class="tab @(_tab == Tab.Help ? "active" : "")" onclick=@(() => _tab = Tab.Help)><i>help</i>Справка</div>
                 </div>
             </div>
@@ -128,6 +131,122 @@
                         }
                     </div>
                 }
+                else if ( _tab == Tab.Tasks )
+                {
+                    var tasks = me.Tasks;
+
+                    <div class="perk-summary">
+                        <div class="streak @(tasks.BonusActive ? "on" : "")"><i>local_fire_department</i>@StreakText( tasks )</div>
+                        <div class="spacer"></div>
+                        <div class="btn secondary @(CanReroll( tasks ) ? "" : "disabled")" onclick=@(() => Reroll( tasks ))><i>casino</i>@RerollText( tasks )</div>
+                    </div>
+                    <div class="hint">@StreakHint( tasks )</div>
+
+                    <div class="task-list">
+                        @foreach ( var entry in tasks.Tasks )
+                        {
+                            <div class="task @(entry.Done ? "done" : "")">
+                                <i class="task-icon">@(entry.Done ? "task_alt" : TaskIcon( entry.Definition ))</i>
+                                <div class="task-info">
+                                    <div class="task-text">@entry.Text</div>
+                                    <div class="task-progress">
+                                        <div class="bar"><div class="fill" style="width: @((int)(entry.Fraction * 100f))%;"></div></div>
+                                        <div class="level-xp">@ProgressText( entry )</div>
+                                    </div>
+                                </div>
+                                <div class="task-reward">
+                                    @foreach ( var line in RewardLines( entry.Definition?.Xp ?? 0, entry.Definition?.Money ?? 0, tasks.BonusActive ) )
+                                    {
+                                        <div>@line</div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    @if ( tasks.Tasks.Count == 0 )
+                    {
+                        <div class="empty">Заданий для вашего подразделения сегодня нет</div>
+                    }
+
+                    <div class="task all @(tasks.AllDone ? "done" : "")">
+                        <i class="task-icon">@(tasks.AllDone ? "military_tech" : "flag")</i>
+                        <div class="task-info">
+                            <div class="task-text">Выполнить все задания дня</div>
+                            <div class="hint">Продлевает серию. Пропущенный день обнуляет её.</div>
+                        </div>
+                        <div class="task-reward">
+                            @foreach ( var line in RewardLines( TasksCatalog.Config.AllDoneXp, TasksCatalog.Config.AllDoneMoney, tasks.BonusActive ) )
+                            {
+                                <div>@line</div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="hint">@NextDayText()</div>
+                }
+                else if ( _tab == Tab.Stats )
+                {
+                    <div class="columns">
+                        <div class="column">
+                            <div class="section-title">Мой послужной список</div>
+                            <div class="stats">
+                                <div class="stat"><div class="stat-value">@me.Kills</div><div class="stat-label">убийств</div></div>
+                                <div class="stat"><div class="stat-value">@me.Deaths</div><div class="stat-label">смертей</div></div>
+                                <div class="stat"><div class="stat-value">@PlaytimeText( me.PlaytimeSeconds )</div><div class="stat-label">в строю</div></div>
+                                <div class="stat"><div class="stat-value">@me.Tasks.BestStreak</div><div class="stat-label">лучшая серия</div></div>
+                            </div>
+                            @foreach ( var line in StatLines() )
+                            {
+                                <div class="field"><span class="label">@line.Label</span><span class="value">@me.Stat( line.Id )</span></div>
+                            }
+                        </div>
+
+                        <div class="column">
+                            <div class="section-title">Лучшие на сервере сейчас</div>
+                            <div class="sort-row">
+                                @foreach ( var sort in Sorts )
+                                {
+                                    <div class="sort @(_sort == sort.Id ? "active" : "")" onclick=@(() => _sort = sort.Id)>@sort.Title</div>
+                                }
+                            </div>
+                            @foreach ( var row in TopPlayers( me ) )
+                            {
+                                <div class="top-row @(row.Soldier == me ? "mine" : "")">
+                                    <span class="top-place">@row.Place</span>
+                                    <span class="top-name">@($"{row.Soldier.NumberText} {row.Soldier.Nick}")</span>
+                                    <span class="top-unit">@(row.Soldier.Unit?.ShortName ?? "—")</span>
+                                    <span class="top-value">@row.Value</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+                else if ( _tab == Tab.Units )
+                {
+                    <div class="hint">Новобранцев из призывников набирают офицеры подразделения (TAB → карточка → Перевод). Перевод между подразделениями — через администрацию.</div>
+
+                    <div class="unit-list">
+                        @foreach ( var unit in UnitCatalog.Units )
+                        {
+                            var members = Soldier.All.Where( x => x.UnitId == unit.Id ).ToList();
+                            var senior = members.OrderByDescending( x => x.RankIndex ).FirstOrDefault();
+
+                            <div class="unit-row @(unit.Id == me.UnitId ? "mine" : "")">
+                                <div class="unit-main">
+                                    <div class="unit-name">@UnitTitle( unit )</div>
+                                    <div class="unit-desc">@unit.Description</div>
+                                    @if ( senior is not null )
+                                    {
+                                        <div class="unit-senior">@($"Старший в сети: {senior.Rank?.Name} {senior.Nick}")</div>
+                                    }
+                                </div>
+                                <div class="unit-cell @(CanJoinLevel( unit, me ) ? "ok" : "locked")">@RequirementText( unit, me )</div>
+                                <div class="unit-cell">@MembersText( unit, members.Count )</div>
+                            </div>
+                        }
+                    </div>
+                }
                 else
                 {
                     <div class="columns">
@@ -163,10 +282,11 @@
 
 @code
 {
-    enum Tab { Profile, Perks, Help }
+    enum Tab { Profile, Perks, Tasks, Stats, Units, Help }
 
     Tab _tab = Tab.Profile;
     RealTimeSince _sinceResetClick = 100;
+    RealTimeSince _sinceRerollClick = 100;
 
     record KeyLine( string Key, string Text );
 
@@ -177,7 +297,7 @@
         new( "Q", "радиальное меню" ),
         new( "Enter", "чат" ),
         new( "E", "использовать, оружейная" ),
-        new( "1–6", "оружие и снаряжение, 0 — убрать" ),
+        new( "1–9", "оружие и снаряжение, 0 — убрать" ),
         new( "Shift", "бег (тратит выносливость)" ),
         new( "Пробел", "прыжок (тратит выносливость)" ),
         new( "C", "вид от первого / третьего лица" ),
@@ -218,6 +338,177 @@
 
         _sinceResetClick = 100;
         Perks.RequestReset();
+    }
+
+    // ---------- tasks ----------
+
+    static string TasksTabTitle( Soldier me )
+    {
+        var tasks = me.Tasks;
+        var left = tasks.Tasks.Count( x => !x.Done );
+        return left > 0 ? $"Задания ({left})" : "Задания";
+    }
+
+    static string StreakText( DailyTasks.View tasks )
+    {
+        var bonus = tasks.BonusActive ? $" — награды ×{TasksCatalog.Config.StreakMultiplier:0.##}" : "";
+        return $"Серия: {tasks.Streak} дн.{bonus}";
+    }
+
+    static string StreakHint( DailyTasks.View tasks )
+    {
+        var config = TasksCatalog.Config;
+        if ( config.StreakMultiplier <= 1f ) return "Выполняйте задания каждый день.";
+        if ( tasks.BonusActive ) return "Серия активна: выполняйте все задания каждый день, чтобы её сохранить.";
+
+        var days = config.StreakMinDays;
+        var daysText = days == 1 ? "день" : $"{days} дн. подряд";
+        return $"Выполните все задания за {daysText} — следующие награды будут ×{config.StreakMultiplier:0.##}.";
+    }
+
+    static string NextDayText()
+    {
+        var left = DailyTasks.UntilNextDay;
+        return $"Новые задания через {(int)left.TotalHours} ч {left.Minutes} мин";
+    }
+
+    static bool CanReroll( DailyTasks.View tasks )
+        => TasksCatalog.Config.RerollPrice >= 0 && !tasks.Rerolled && tasks.Tasks.Any( x => !x.Done );
+
+    static string RerollText( DailyTasks.View tasks )
+    {
+        var price = TasksCatalog.Config.RerollPrice;
+        if ( price < 0 ) return "Замена отключена";
+        if ( tasks.Rerolled ) return "Уже заменены сегодня";
+        return price > 0 ? $"Заменить ({ProgressionCatalog.FormatMoney( price )})" : "Заменить";
+    }
+
+    /// <summary>
+    /// Swapping costs money, so it needs a second click within 3 seconds.
+    /// </summary>
+    void Reroll( DailyTasks.View tasks )
+    {
+        if ( !CanReroll( tasks ) ) return;
+
+        if ( _sinceRerollClick > 3f )
+        {
+            _sinceRerollClick = 0;
+            Notify.Local( "Нажмите ещё раз, чтобы заменить невыполненные задания" );
+            return;
+        }
+
+        _sinceRerollClick = 100;
+        DailyTasks.RequestReroll();
+    }
+
+    static string ProgressText( DailyTasks.View.Entry entry )
+        => entry.Done ? "готово" : $"{Math.Min( entry.Progress, entry.Amount )} / {entry.Amount}";
+
+    static IEnumerable<string> RewardLines( int xp, int money, bool bonus )
+    {
+        var multiplier = bonus ? TasksCatalog.Config.StreakMultiplier : 1f;
+        if ( xp > 0 ) yield return $"+{(int)MathF.Round( xp * multiplier )} опыта";
+        if ( money > 0 ) yield return $"+{ProgressionCatalog.FormatMoney( (long)MathF.Round( money * multiplier ) )}";
+    }
+
+    static string TaskIcon( TaskDefinition def ) => def?.Type switch
+    {
+        DailyTasks.Kill => "gps_fixed",
+        DailyTasks.Heal => "medical_services",
+        DailyTasks.Resupply => "inventory_2",
+        DailyTasks.Cuff => "lock",
+        DailyTasks.Arrest => "gavel",
+        DailyTasks.Throw => "sports_handball",
+        DailyTasks.Plant => "dangerous",
+        DailyTasks.Rocket => "rocket_launch",
+        DailyTasks.Report => "campaign",
+        DailyTasks.Command => "record_voice_over",
+        DailyTasks.Gesture => "front_hand",
+        DailyTasks.Roleplay => "theater_comedy",
+        DailyTasks.Play => "schedule",
+        _ => "assignment"
+    };
+
+    // ---------- statistics ----------
+
+    record StatLine( string Id, string Label );
+
+    static IEnumerable<StatLine> StatLines()
+    {
+        foreach ( var pair in DailyTasks.ExtraStats ) yield return new StatLine( pair.Key, pair.Value );
+        foreach ( var pair in DailyTasks.Types )
+        {
+            if ( pair.Key == DailyTasks.Kill ) continue;
+            yield return new StatLine( pair.Key, pair.Value );
+        }
+    }
+
+    record SortOption( string Id, string Title );
+
+    static readonly SortOption[] Sorts =
+    {
+        new( "level", "Уровень" ),
+        new( "kills", "Убийства" ),
+        new( "time", "В строю" ),
+        new( "tasks", "Задания" ),
+    };
+
+    string _sort = "level";
+
+    record TopRow( int Place, Soldier Soldier, string Value );
+
+    IEnumerable<TopRow> TopPlayers( Soldier me )
+    {
+        var players = Soldier.All.Where( x => !x.IsBot );
+        var sorted = _sort switch
+        {
+            "kills" => players.OrderByDescending( x => x.Kills ).ThenBy( x => x.Deaths ),
+            "time" => players.OrderByDescending( x => x.PlaytimeSeconds ),
+            "tasks" => players.OrderByDescending( x => x.Stat( DailyTasks.TasksDone ) ),
+            _ => players.OrderByDescending( x => x.CharacterLevel ).ThenByDescending( x => x.CharacterXp ),
+        };
+
+        var place = 0;
+        foreach ( var soldier in sorted.Take( 15 ) )
+        {
+            place++;
+            var value = _sort switch
+            {
+                "kills" => soldier.Kills.ToString(),
+                "time" => PlaytimeText( soldier.PlaytimeSeconds ),
+                "tasks" => soldier.Stat( DailyTasks.TasksDone ).ToString(),
+                _ => $"{soldier.CharacterLevel} ур.",
+            };
+
+            yield return new TopRow( place, soldier, value );
+        }
+    }
+
+    // ---------- units ----------
+
+    static string UnitTitle( UnitDefinition unit )
+    {
+        if ( string.IsNullOrEmpty( unit.ShortName ) || unit.ShortName == unit.Name ) return unit.Name;
+        return $"{unit.Name} ({unit.ShortName})";
+    }
+
+    static bool CanJoinLevel( UnitDefinition unit, Soldier me )
+        => !unit.IsEvent && me.CharacterLevel >= unit.RequiredLevel;
+
+    static string RequirementText( UnitDefinition unit, Soldier me )
+    {
+        if ( unit.IsEvent ) return "Только на ивентах";
+        if ( unit.IsDefault ) return "Все новички";
+        if ( unit.RequiredLevel <= 0 ) return "Без ограничений";
+        return me.CharacterLevel >= unit.RequiredLevel
+            ? $"С {unit.RequiredLevel} уровня — доступно"
+            : $"С {unit.RequiredLevel} уровня";
+    }
+
+    static string MembersText( UnitDefinition unit, int online )
+    {
+        var places = unit.MaxMembers > 0 ? $", мест: {unit.MaxMembers}" : "";
+        return $"В сети: {online}{places}";
     }
 
     static string PerksTabTitle( Soldier me )
@@ -303,6 +594,17 @@
             hash.Add( me.AwardIds );
             hash.Add( me.PerkLevels );
             hash.Add( me.StaffGroup );
+            hash.Add( me.TaskState );
+            hash.Add( me.StatCounters );
+            hash.Add( me.PlaytimeSeconds );
+        }
+
+        if ( _tab is Tab.Stats or Tab.Units or Tab.Tasks )
+        {
+            hash.Add( _sort );
+
+            // Other players and the clock change without touching my values: redraw every few seconds.
+            hash.Add( (int)(Time.Now / 5f) );
         }
 
         return hash.ToHashCode();

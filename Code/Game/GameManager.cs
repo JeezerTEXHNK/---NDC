@@ -58,6 +58,7 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		CommsConfig.Load();
 		CharacterCatalog.Load();
 		ExplosivesCatalog.Load();
+		TasksCatalog.Load();
 	}
 
 	/// <summary>
@@ -168,6 +169,7 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		if ( !Networking.IsHost || Store is null ) return;
 
 		Progression.Tick();
+		DailyTasks.Tick();
 		Police.Tick();
 
 		if ( _sinceAutoSave >= AutoSaveInterval )

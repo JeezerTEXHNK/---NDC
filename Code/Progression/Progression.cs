@@ -181,6 +181,7 @@ public static class Progression
 
 		killer.Record.Kills++;
 		killer.ApplyProgress();
+		DailyTasks.Count( killer, DailyTasks.Kill );
 
 		GiveXp( killer, Config.KillXp, "за уничтожение противника" );
 		GiveMoney( killer, Config.KillMoney, "за уничтожение противника", notify: false );
