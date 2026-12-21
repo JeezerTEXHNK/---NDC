@@ -12,6 +12,11 @@ public sealed class VehicleControls : Component, ICameraModifier
 	/// </summary>
 	[Sync] public Vector2 Drive { get; set; }
 	[Sync] public bool Brake { get; set; }
+
+	/// <summary>
+	/// Helicopters: 1 = up, -1 = down.
+	/// </summary>
+	[Sync] public float Climb { get; set; }
 	[Sync] public bool Horn { get; set; }
 	[Sync] public bool Fire { get; set; }
 
@@ -41,6 +46,7 @@ public sealed class VehicleControls : Component, ICameraModifier
 		{
 			Drive = Vector2.Zero;
 			Brake = false;
+			Climb = 0f;
 			Horn = false;
 			Fire = false;
 			return;
@@ -50,9 +56,15 @@ public sealed class VehicleControls : Component, ICameraModifier
 		{
 			var move = Input.AnalogMove;
 			Drive = new Vector2( Math.Clamp( move.x, -1f, 1f ), Math.Clamp( move.y, -1f, 1f ) );
-			Brake = Input.Down( "Jump" );
-			Horn = Input.Down( "attack1" );
-			Fire = false;
+			var aircraft = vehicle.IsAircraft;
+			Brake = !aircraft && Input.Down( "Jump" );
+			Climb = !aircraft ? 0f : (Input.Down( "Jump" ) ? 1f : 0f) - (Input.Down( "Duck" ) ? 1f : 0f);
+
+			// The left button: rockets if there are any, otherwise the horn.
+			var rockets = vehicle.Definition?.Rockets is not null;
+			if ( rockets && Input.Down( "attack1" ) ) _sinceFire = 0;
+			Fire = rockets && _sinceFire < 0.15f;
+			Horn = !rockets && !aircraft && Input.Down( "attack1" );
 
 			if ( Input.Pressed( "Reload" ) ) vehicle.RequestFlip();
 		}
@@ -60,6 +72,7 @@ public sealed class VehicleControls : Component, ICameraModifier
 		{
 			Drive = Vector2.Zero;
 			Brake = false;
+			Climb = 0f;
 			Horn = false;
 
 			// Held a moment longer, so a quick click isn't lost between two network updates.
@@ -117,7 +130,7 @@ public sealed class VehicleControls : Component, ICameraModifier
 		view.Position = pivot + rotation.Backward * _blocked;
 		view.Rotation = rotation;
 
-		if ( seat.IsGunner ) UpdateAim( vehicle, view.Position, rotation.Forward );
+		if ( seat.IsGunner || (seat.IsDriver && def?.Rockets is not null) ) UpdateAim( vehicle, view.Position, rotation.Forward );
 	}
 
 	void UpdateAim( Vehicle vehicle, Vector3 from, Vector3 forward )

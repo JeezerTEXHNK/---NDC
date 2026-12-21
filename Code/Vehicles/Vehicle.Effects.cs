@@ -12,11 +12,13 @@ public sealed partial class Vehicle
 
 	protected override void OnUpdate()
 	{
+		UpdateRotor();
 		UpdateGun();
 
 		if ( Application.IsDedicatedServer ) return;
 
-		UpdateEngineSound();
+		if ( IsAircraft ) UpdateRotorSound();
+		else UpdateEngineSound();
 		UpdateHorn();
 	}
 
@@ -54,6 +56,31 @@ public sealed partial class Vehicle
 		_engine.Position = WorldPosition;
 		_engine.Pitch = def.EnginePitch * (1f + _revs * 1.1f);
 		_engine.Volume = Math.Clamp( VehicleCatalog.Config.EngineVolume, 0f, 1f ) * (0.6f + 0.4f * _revs);
+	}
+
+	/// <summary>
+	/// The rotor is heard for as long as it turns, engine or not.
+	/// </summary>
+	void UpdateRotorSound()
+	{
+		if ( RotorSpeed < 0.05f )
+		{
+			if ( _engine is not null )
+			{
+				_engine.Stop( 0.4f );
+				_engine = null;
+			}
+
+			return;
+		}
+
+		if ( !_engine.IsValid() )
+			_engine = Sound.Play( "sounds/vehicles/mrp_rotor.sound", WorldPosition );
+		if ( !_engine.IsValid() ) return;
+
+		_engine.Position = WorldPosition;
+		_engine.Pitch = (Definition?.EnginePitch ?? 1f) * (0.35f + 0.65f * RotorSpeed);
+		_engine.Volume = Math.Clamp( VehicleCatalog.Config.EngineVolume, 0f, 1f ) * RotorSpeed;
 	}
 
 	void UpdateHorn()

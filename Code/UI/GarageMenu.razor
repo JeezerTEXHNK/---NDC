@@ -24,7 +24,7 @@
                     var vehicleId = def.Id;
 
                     <div class="weapon @(access is not null ? "locked" : "")">
-                        <div class="slot"><i>@(def.Gun is not null ? "shield" : def.Support is not null ? "build" : "directions_car")</i></div>
+                        <div class="slot"><i>@(def.Aircraft ? "flight" : def.Gun is not null ? "shield" : def.Support is not null ? "build" : "directions_car")</i></div>
                         <div class="info">
                             <div class="name">@def.Name</div>
                             <div class="stats">@def.Description</div>
@@ -72,6 +72,7 @@
     {
         var armor = def.BulletDamage <= 0 ? "пули не берут" : "без брони";
         var gun = def.Gun is null ? "" : $" · {def.Gun.Name.ToLower()}: {def.Gun.Shells} снарядов";
+        if ( def.Rockets is not null ) gun += $" · {def.Rockets.Name.ToLower()}: {def.Rockets.Shells}";
         return $"до {def.MaxSpeed:0} км/ч · прочность {def.Health:0} · {armor}{gun} · занято {Garage.ActiveCount( def.Id )} из {def.MaxActive}";
     }
 

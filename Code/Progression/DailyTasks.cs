@@ -25,6 +25,7 @@ public static class DailyTasks
 		[Rocket] = "Выпущено ракет",
 		[Repair] = "Отремонтировано техники (прочность)",
 		[Drive] = "Проехано за рулём, м",
+		[Fly] = "Пролётано за штурвалом, м",
 		[Destroy] = "Уничтожено вражеской техники",
 		[Report] = "Докладов по рации",
 		[Command] = "Отдано строевых команд",
@@ -43,6 +44,7 @@ public static class DailyTasks
 	public const string Rocket = "rocket";
 	public const string Repair = "repair";
 	public const string Drive = "drive";
+	public const string Fly = "fly";
 	public const string Destroy = "destroy";
 	public const string Report = "report";
 	public const string Command = "command";

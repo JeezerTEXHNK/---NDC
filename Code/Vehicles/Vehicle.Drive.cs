@@ -26,7 +26,18 @@ public sealed partial class Vehicle
 		var gravityLength = MathF.Max( gravity.Length, 1f );
 
 		var (grounded, normal) = SimulateSprings( def, body, gravityLength, dt );
-		if ( grounded <= 0f ) return;
+		if ( grounded > 0f ) SimulateRoll( def, controls, grounded, normal );
+	}
+
+	/// <summary>
+	/// Host: rolling on the wheels or tracks: engine, brakes, grip, turning.
+	/// </summary>
+	void SimulateRoll( VehicleDefinition def, VehicleControls controls, float grounded, Vector3 normal )
+	{
+		var body = Body;
+		var dt = Time.Delta;
+		var gravity = Scene.PhysicsWorld.Gravity;
+		var gravityLength = MathF.Max( gravity.Length, 1f );
 
 		// Directions along the ground.
 		var forward = (WorldRotation.Forward - normal * WorldRotation.Forward.Dot( normal )).Normal;
@@ -137,11 +148,14 @@ public sealed partial class Vehicle
 		var hits = 0;
 		var normal = Vector3.Zero;
 
-		foreach ( var x in def.WheelX )
+		for ( var axle = 0; axle < def.WheelX.Count; axle++ )
 		{
+			var x = def.WheelX[axle];
+			var bottom = axle < def.WheelZ.Count ? def.WheelZ[axle] : 0f;
+
 			for ( var side = -1; side <= 1; side += 2 )
 			{
-				var top = WorldTransform.PointToWorld( new Vector3( x, def.WheelY * side, RayHeight ) );
+				var top = WorldTransform.PointToWorld( new Vector3( x, def.WheelY * side, bottom + RayHeight ) );
 
 				var tr = Scene.Trace.Ray( top, top + down * length )
 					.IgnoreGameObjectHierarchy( GameObject )
@@ -183,7 +197,7 @@ public sealed partial class Vehicle
 
 		// Up to about 35 km/h only the paint suffers.
 		if ( hit < 380f ) return;
-		Hurt( (hit - 380f) * 0.25f * (def.Tracked ? 0.4f : 1f), null, "авария" );
+		Hurt( (hit - 380f) * def.CrashDamage * (def.Tracked ? 0.4f : 1f), null, "авария" );
 	}
 
 	[Rpc.Broadcast( NetFlags.HostOnly | NetFlags.Unreliable )]

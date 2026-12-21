@@ -14,6 +14,11 @@
     "MaxFraction": 1.0
   },
 
+  "Fall": {
+    "SafeSpeed": 620,
+    "DamagePerSpeed": 0.15
+  },
+
   "BodyParts": {
     "Torso": 1.0,
     "Arms": 0.75,

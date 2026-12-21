@@ -86,9 +86,13 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 			{
 				cause = $"наезд, {damage.Weapon?.GetComponent<Vehicle>()?.Title}";
 			}
+			else if ( damage.Tags.Has( Parachute.FallTag ) )
+			{
+				cause = "падение с высоты";
+			}
 			else if ( blast )
 			{
-				var source = damage.Weapon?.GetComponent<BlastSource>()?.WeaponName;
+				var source = damage.Weapon?.GetComponent<BlastSource>()?.WeaponName ?? damage.Weapon?.GetComponent<Vehicle>()?.Title;
 				cause = string.IsNullOrEmpty( source ) ? "взрыв" : $"{source}, взрыв";
 			}
 			else

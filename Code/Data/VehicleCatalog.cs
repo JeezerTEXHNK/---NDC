@@ -146,7 +146,44 @@ public sealed class VehicleDefinition
 	public float CameraHeight { get; set; } = 90;
 	public float EnginePitch { get; set; } = 1;
 
+	/// <summary>
+	/// Height of the bottom of each axle's wheels in the model, same order as WheelX. Empty = all at 0.
+	/// </summary>
+	public List<float> WheelZ { get; set; } = new();
+
+	/// <summary>
+	/// Damage per unit of speed (above about 35 km/h) when it hits something.
+	/// </summary>
+	public float CrashDamage { get; set; } = 0.25f;
+
+	/// <summary>
+	/// Free space it needs on a garage's spawn place, half the side of a square. 0 = from the wheels.
+	/// </summary>
+	public float Footprint { get; set; }
+
+	/// <summary>
+	/// A helicopter: flies instead of driving. MaxSpeed, MaxReverse, Acceleration and TurnRate apply in the air.
+	/// </summary>
+	public bool Aircraft { get; set; }
+
+	/// <summary>
+	/// Up and down, units per second; the highest it flies, units above the map's zero.
+	/// </summary>
+	public float ClimbSpeed { get; set; } = 380;
+	public float MaxAltitude { get; set; } = 7000;
+
+	/// <summary>
+	/// How far it leans at full speed, degrees, and seconds for the rotor to spin up.
+	/// </summary>
+	public float TiltAngle { get; set; } = 16;
+	public float SpoolTime { get; set; } = 6;
+
 	public VehicleGunDefinition Gun { get; set; }
+
+	/// <summary>
+	/// Fired by the driver. Shells = rockets carried; ClipSize, ReloadTime and TurnSpeed aren't used.
+	/// </summary>
+	public VehicleGunDefinition Rockets { get; set; }
 	public VehicleSupportDefinition Support { get; set; }
 }
 
@@ -156,6 +193,9 @@ public sealed class VehicleDefinition
 public sealed class VehicleGunDefinition
 {
 	public string Name { get; set; } = "Пушка";
+	/// <summary>
+	/// Prefab of a flying shell. Empty = an automatic cannon that hits at once.
+	/// </summary>
 	public string Projectile { get; set; }
 	public string Sound { get; set; }
 	public float Damage { get; set; } = 100;
@@ -176,6 +216,17 @@ public sealed class VehicleGunDefinition
 	public float TurnSpeed { get; set; } = 60;
 	public float MinPitch { get; set; } = -30;
 	public float MaxPitch { get; set; } = 8;
+
+	/// <summary>
+	/// How far to each side, degrees. 180 = all the way round.
+	/// </summary>
+	public float MaxYaw { get; set; } = 180;
+
+	/// <summary>
+	/// Automatic cannon only: degrees off the aim, and reach.
+	/// </summary>
+	public float Spread { get; set; } = 0.4f;
+	public float Range { get; set; } = 12000;
 }
 
 /// <summary>
@@ -243,13 +294,17 @@ public static class VehicleCatalog
 			vehicle.Services ??= new();
 			vehicle.CrewUnits ??= new();
 			vehicle.CrewServices ??= new();
+			vehicle.WheelZ ??= new();
 			if ( vehicle.WheelX is not { Count: >= 2 } ) vehicle.WheelX = new() { 70, -70 };
 
 			if ( string.IsNullOrEmpty( vehicle.Prefab ) || GameObject.GetPrefab( vehicle.Prefab ) is null )
 				Log.Warning( $"[MilitaryRP] Vehicle '{vehicle.Id}': prefab '{vehicle.Prefab}' not found." );
 
-			if ( vehicle.Gun is { } gun && (string.IsNullOrEmpty( gun.Projectile ) || GameObject.GetPrefab( gun.Projectile ) is null) )
-				Log.Warning( $"[MilitaryRP] Vehicle '{vehicle.Id}': projectile prefab '{gun.Projectile}' not found." );
+			foreach ( var gun in new[] { vehicle.Gun, vehicle.Rockets } )
+			{
+				if ( !string.IsNullOrEmpty( gun?.Projectile ) && GameObject.GetPrefab( gun.Projectile ) is null )
+					Log.Warning( $"[MilitaryRP] Vehicle '{vehicle.Id}': projectile prefab '{gun.Projectile}' not found." );
+			}
 
 			foreach ( var unitId in vehicle.Units.Concat( vehicle.CrewUnits ) )
 			{

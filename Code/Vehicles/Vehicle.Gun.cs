@@ -21,6 +21,8 @@ public sealed partial class Vehicle
 
 	void RestoreGun()
 	{
+		Rockets = Definition?.Rockets?.Shells ?? 0;
+
 		var gun = Definition?.Gun;
 		if ( gun is null ) return;
 
@@ -32,7 +34,8 @@ public sealed partial class Vehicle
 	void AddShell()
 	{
 		var gun = Definition?.Gun;
-		if ( gun is not null && Shells < gun.Shells ) Shells++;
+		if ( gun is not null ) Shells = Math.Min( gun.Shells, Shells + Math.Max( 1, gun.Shells / 30 ) );
+		if ( Definition?.Rockets is { } rockets && Rockets < rockets.Shells ) Rockets++;
 	}
 
 	/// <summary>
@@ -49,7 +52,7 @@ public sealed partial class Vehicle
 		if ( Gunner.IsValid() && GunTarget != Vector3.Zero )
 		{
 			var angles = Rotation.LookAt( WorldTransform.PointToLocal( GunTarget ) - Gun.LocalPosition ).Angles();
-			yaw = angles.yaw;
+			yaw = Math.Clamp( MathX.DeltaDegrees( 0f, angles.yaw ), -gun.MaxYaw, gun.MaxYaw );
 			pitch = Math.Clamp( MathX.DeltaDegrees( 0f, angles.pitch ), gun.MinPitch, gun.MaxPitch );
 		}
 		else
@@ -59,7 +62,9 @@ public sealed partial class Vehicle
 		}
 
 		var step = gun.TurnSpeed * Time.Delta;
-		_gunYaw += Math.Clamp( MathX.DeltaDegrees( _gunYaw, yaw ), -step, step );
+		// A gun that can't turn all the way round goes back through the front.
+		var turn = gun.MaxYaw < 180f ? yaw - _gunYaw : MathX.DeltaDegrees( _gunYaw, yaw );
+		_gunYaw += Math.Clamp( turn, -step, step );
 		_gunPitch += Math.Clamp( pitch - _gunPitch, -step, step );
 		Gun.LocalRotation = Rotation.From( _gunPitch, _gunYaw, 0f );
 	}
@@ -95,6 +100,12 @@ public sealed partial class Vehicle
 
 		var muzzle = Muzzle.IsValid() ? Muzzle : Gun;
 		if ( !muzzle.IsValid() ) return;
+
+		if ( string.IsNullOrEmpty( gun.Projectile ) )
+		{
+			FireShell( gun, gunner, muzzle.WorldPosition, muzzle.WorldRotation.Forward );
+			return;
+		}
 
 		Rocket.Launch( gun.Projectile, gunner, muzzle.WorldPosition, muzzle.WorldRotation.Forward,
 			gun.Speed, gun.Damage, gun.BlastRadius, $"{Title}, {gun.Name.ToLower()}", GameObject );
