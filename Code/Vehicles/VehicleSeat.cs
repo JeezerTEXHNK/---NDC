@@ -31,8 +31,8 @@ public sealed class VehicleSeat : BaseChair
 
 	public string RoleName => Role switch
 	{
-		DriverRole => "Водитель",
-		GunnerRole => "Наводчик",
+		DriverRole => Vehicle is { IsAircraft: true } ? "Пилот" : "Водитель",
+		GunnerRole => Vehicle is { IsAircraft: true } ? "Стрелок" : "Наводчик",
 		_ => "Пассажир"
 	};
 
@@ -54,7 +54,7 @@ public sealed class VehicleSeat : BaseChair
 		if ( !soldier.IsValid() || !vehicle.IsValid() || vehicle.IsWrecked ) return "Техника уничтожена";
 		if ( soldier.GetComponent<SoldierHealth>() is { IsDead: true } ) return "Вы погибли";
 		if ( soldier.IsRestrained ) return "Вы в наручниках или под арестом";
-		if ( soldier.WorldPosition.Distance( vehicle.WorldPosition ) > 320f ) return "Слишком далеко";
+		if ( soldier.WorldPosition.Distance( vehicle.WorldPosition ) > 420f ) return "Слишком далеко";
 
 		if ( (IsDriver || IsGunner) && !VehicleCatalog.IsCrew( soldier, vehicle.Definition ) )
 			return "Управлять этой техникой может только её экипаж";

@@ -27,6 +27,7 @@
     { "Id": "kill_opfor_5", "Text": "Уничтожить {0} военнослужащих армии", "Type": "kill", "Amount": 5, "Xp": 300, "Money": 400, "Units": [ "opfor" ], "Weight": 2 },
     {"Id": "drive_3000", "Text": "Проехать за рулём {0} м", "Type": "drive", "Amount": 3000, "Xp": 200, "Money": 250, "Units": ["vehicle_regiment", "motor501", "hq"]},
     {"Id": "repair_600", "Text": "Отремонтировать технику на {0} прочности", "Type": "repair", "Amount": 600, "Xp": 300, "Money": 400, "Units": ["vehicle_regiment"]},
-    {"Id": "destroy_1", "Text": "Уничтожить вражескую технику: {0}", "Type": "destroy", "Amount": 1, "Xp": 400, "Money": 500, "Units": ["assault104", "motor501", "opfor"], "MinLevel": 5, "Weight": 0.5}
+    {"Id": "destroy_1", "Text": "Уничтожить вражескую технику: {0}", "Type": "destroy", "Amount": 1, "Xp": 400, "Money": 500, "Units": ["assault104", "motor501", "opfor"], "MinLevel": 5, "Weight": 0.5},
+    {"Id": "fly_6000", "Text": "Пролететь за штурвалом {0} м", "Type": "fly", "Amount": 6000, "Xp": 250, "Money": 350, "Units": ["vehicle_regiment"]}
   ]
 }

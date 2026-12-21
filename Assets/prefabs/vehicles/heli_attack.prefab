@@ -1,0 +1,503 @@
+{
+  "RootObject": {
+    "__guid": "713d0ef7-56a3-4c9b-9bbf-628e751c75f5",
+    "__version": 2,
+    "Flags": 0,
+    "Name": "heli_attack",
+    "Position": "0,0,0",
+    "Rotation": "0,0,0,1",
+    "Scale": "1,1,1",
+    "Tags": "",
+    "Enabled": true,
+    "NetworkMode": 1,
+    "NetworkFlags": 0,
+    "NetworkOrphaned": 1,
+    "NetworkTransmit": true,
+    "OwnerTransfer": 1,
+    "Components": [
+      {
+        "__type": "Sandbox.Rigidbody",
+        "__guid": "0409113c-c907-45a1-be18-0d2d412072ac",
+        "__enabled": true,
+        "Flags": 0,
+        "AngularDamping": 0.6,
+        "LinearDamping": 0,
+        "Gravity": true,
+        "GravityScale": 1,
+        "MassOverride": 6000,
+        "OverrideMassCenter": true,
+        "MassCenterOverride": "0,0,60",
+        "MotionEnabled": true,
+        "StartAsleep": false,
+        "EnableImpactDamage": false,
+        "RigidbodyFlags": 0
+      },
+      {
+        "__type": "Sandbox.BoxCollider",
+        "__guid": "c411e24c-a874-496c-962f-6ba52520390f",
+        "__enabled": true,
+        "Flags": 0,
+        "Center": "47.5,0,75.5",
+        "Scale": "295,52,99",
+        "IsTrigger": false,
+        "Static": false
+      },
+      {
+        "__type": "Sandbox.BoxCollider",
+        "__guid": "93598f2f-6d6a-4059-a92f-e8efa3c8551a",
+        "__enabled": true,
+        "Flags": 0,
+        "Center": "-245,0,75",
+        "Scale": "290,18,50",
+        "IsTrigger": false,
+        "Static": false
+      },
+      {
+        "__type": "Sandbox.BoxCollider",
+        "__guid": "05822ce9-4554-4e03-9b06-00d676e6af6b",
+        "__enabled": true,
+        "Flags": 0,
+        "Center": "18.5,0,60",
+        "Scale": "67,200,24",
+        "IsTrigger": false,
+        "Static": false
+      },
+      {
+        "__type": "Sandbox.BoxCollider",
+        "__guid": "6be606a6-8cee-47d2-84bf-fe973e4a4cb1",
+        "__enabled": true,
+        "Flags": 0,
+        "Center": "-367.5,0,132.5",
+        "Scale": "45,10,65",
+        "IsTrigger": false,
+        "Static": false
+      },
+      {
+        "__type": "MilitaryRP.Vehicle",
+        "__guid": "e9e2dc19-ac3e-46c4-9ede-07b6c46ac0d7",
+        "__enabled": true,
+        "Flags": 0,
+        "VehicleId": "heli_attack",
+        "Gun": {
+          "_type": "gameobject",
+          "go": "018c9b73-9c99-4514-8a21-04e6359eaea8"
+        },
+        "Muzzle": {
+          "_type": "gameobject",
+          "go": "12f6e5fe-7e9e-404a-8dd8-252656690592"
+        },
+        "RocketPods": [
+          {
+            "_type": "gameobject",
+            "go": "68903b5e-be65-48f5-98e5-b6ff184f5eec"
+          },
+          {
+            "_type": "gameobject",
+            "go": "a72bc1e5-8c4f-46df-ae71-fa9c24fd5bb5"
+          }
+        ]
+      }
+    ],
+    "Children": [
+      {
+        "__guid": "5d83bd1a-55d1-4558-bb3e-c7e86c112103",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Model",
+        "Position": "0,63.195,0",
+        "Rotation": "0,0,0,1",
+        "Scale": "0.75,0.75,0.75",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [
+          {
+            "__type": "Sandbox.ModelRenderer",
+            "__guid": "436f88d6-15c6-4d04-968a-917c49b2575e",
+            "__enabled": true,
+            "Flags": 0,
+            "Model": "materials/helicopter/helicopter.vmdl",
+            "RenderType": "On",
+            "Tint": "1,1,1,1"
+          },
+          {
+            "__type": "MilitaryRP.RotorModel",
+            "__guid": "470c5bf8-45bb-4136-a0af-306b35c8fda7",
+            "__enabled": true,
+            "Flags": 0,
+            "MainPivot": "10.5,-84.26,203",
+            "SplitRotor": true,
+            "SplitHeight": 185,
+            "SplitRadius": 372
+          }
+        ],
+        "Children": []
+      },
+      {
+        "__guid": "68903b5e-be65-48f5-98e5-b6ff184f5eec",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Rocket pod L",
+        "Position": "75,96,40",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": []
+      },
+      {
+        "__guid": "a72bc1e5-8c4f-46df-ae71-fa9c24fd5bb5",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Rocket pod R",
+        "Position": "75,-96,40",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": []
+      },
+      {
+        "__guid": "d7c0146d-a47a-4b12-bfe9-3e24b70a3c1f",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Exit L",
+        "Position": "80,95,14",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": []
+      },
+      {
+        "__guid": "773e884d-1d58-4e6a-89d0-2a97abbc329d",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Exit R",
+        "Position": "80,-95,14",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": []
+      },
+      {
+        "__guid": "ba82c75e-43c8-4a38-93e0-de867f1f116f",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Exit L2",
+        "Position": "150,70,14",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": []
+      },
+      {
+        "__guid": "347b4cdf-45ab-4713-98bb-32614704684d",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Exit R2",
+        "Position": "150,-70,14",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": []
+      },
+      {
+        "__guid": "25a931b3-70c4-4293-8213-724ff22572bf",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Seat - driver",
+        "Position": "82,0,50",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [
+          {
+            "__type": "MilitaryRP.VehicleSeat",
+            "__guid": "ca6566bb-20d9-4dce-9d44-bd5a07438a36",
+            "__enabled": true,
+            "Flags": 0,
+            "Role": "driver",
+            "Protected": true,
+            "AllowWeapons": false,
+            "SitPose": "Chair",
+            "SitHeight": 0,
+            "SeatPosition": {
+              "_type": "gameobject",
+              "go": "d15aba21-bda4-49e7-bc0d-99fe06c3b66b"
+            },
+            "EyePosition": {
+              "_type": "gameobject",
+              "go": "84d15e56-96d9-41d9-9f7f-ae22d0ad96c1"
+            },
+            "ExitPoints": [
+              {
+                "_type": "gameobject",
+                "go": "d7c0146d-a47a-4b12-bfe9-3e24b70a3c1f"
+              },
+              {
+                "_type": "gameobject",
+                "go": "773e884d-1d58-4e6a-89d0-2a97abbc329d"
+              },
+              {
+                "_type": "gameobject",
+                "go": "ba82c75e-43c8-4a38-93e0-de867f1f116f"
+              },
+              {
+                "_type": "gameobject",
+                "go": "347b4cdf-45ab-4713-98bb-32614704684d"
+              }
+            ],
+            "PitchRange": "-70,70",
+            "YawRange": "-1000000,1000000",
+            "TooltipTitle": "",
+            "TooltipIcon": "",
+            "TooltipDescription": ""
+          }
+        ],
+        "Children": [
+          {
+            "__guid": "d15aba21-bda4-49e7-bc0d-99fe06c3b66b",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Sit",
+            "Position": "0,0,0",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [],
+            "Children": []
+          },
+          {
+            "__guid": "84d15e56-96d9-41d9-9f7f-ae22d0ad96c1",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Eye",
+            "Position": "0,0,43",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [],
+            "Children": []
+          }
+        ]
+      },
+      {
+        "__guid": "7ae4869f-a460-4ad9-b454-e387b720c0e7",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Seat - gunner",
+        "Position": "128,0,36",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [
+          {
+            "__type": "MilitaryRP.VehicleSeat",
+            "__guid": "b095b9e0-f7fd-4dea-8817-ebe52ecdeaa6",
+            "__enabled": true,
+            "Flags": 0,
+            "Role": "gunner",
+            "Protected": true,
+            "AllowWeapons": false,
+            "SitPose": "Chair",
+            "SitHeight": 0,
+            "SeatPosition": {
+              "_type": "gameobject",
+              "go": "1dbb9119-8354-441b-89d0-4aff9588b92c"
+            },
+            "EyePosition": {
+              "_type": "gameobject",
+              "go": "081b1654-7232-404f-8814-97b4367f39e8"
+            },
+            "ExitPoints": [
+              {
+                "_type": "gameobject",
+                "go": "d7c0146d-a47a-4b12-bfe9-3e24b70a3c1f"
+              },
+              {
+                "_type": "gameobject",
+                "go": "773e884d-1d58-4e6a-89d0-2a97abbc329d"
+              },
+              {
+                "_type": "gameobject",
+                "go": "ba82c75e-43c8-4a38-93e0-de867f1f116f"
+              },
+              {
+                "_type": "gameobject",
+                "go": "347b4cdf-45ab-4713-98bb-32614704684d"
+              }
+            ],
+            "PitchRange": "-70,70",
+            "YawRange": "-1000000,1000000",
+            "TooltipTitle": "",
+            "TooltipIcon": "",
+            "TooltipDescription": ""
+          }
+        ],
+        "Children": [
+          {
+            "__guid": "1dbb9119-8354-441b-89d0-4aff9588b92c",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Sit",
+            "Position": "0,0,0",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [],
+            "Children": []
+          },
+          {
+            "__guid": "081b1654-7232-404f-8814-97b4367f39e8",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Eye",
+            "Position": "0,0,43",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [],
+            "Children": []
+          }
+        ]
+      },
+      {
+        "__guid": "018c9b73-9c99-4514-8a21-04e6359eaea8",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Gun",
+        "Position": "125,0,20",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": [
+          {
+            "__guid": "12f6e5fe-7e9e-404a-8dd8-252656690592",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Muzzle",
+            "Position": "30,0,0",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [],
+            "Children": []
+          }
+        ]
+      }
+    ],
+    "__properties": {
+      "NetworkInterpolation": true,
+      "PhysicsMode": "Physics3D",
+      "TimeScale": 1,
+      "WantsSystemScene": true,
+      "Metadata": {},
+      "NavMesh": {
+        "Enabled": false
+      }
+    },
+    "__variables": []
+  },
+  "ResourceVersion": 2,
+  "ShowInMenu": false,
+  "MenuPath": null,
+  "MenuIcon": null,
+  "DontBreakAsTemplate": false,
+  "__references": [
+    "andiq.helicopter#14325"
+  ],
+  "__version": 2
+}

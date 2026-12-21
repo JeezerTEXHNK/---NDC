@@ -247,6 +247,7 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		player.GetOrAddComponent<SoldierHealth>();
 		player.GetOrAddComponent<SoldierControls>();
 		player.GetOrAddComponent<VehicleControls>();
+		player.GetOrAddComponent<Parachute>();
 		soldier.ApplyRecord( record );
 
 		player.NetworkSpawn( channel );
@@ -378,6 +379,8 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		player.GetOrAddComponent<BaseInventoryComponent>().ManualPumping = true;
 		player.GetOrAddComponent<SoldierHealth>();
 		player.GetOrAddComponent<SoldierControls>();
+		player.GetOrAddComponent<VehicleControls>();
+		player.GetOrAddComponent<Parachute>();
 		soldier.ApplyRecord( record );
 
 		player.NetworkSpawn();

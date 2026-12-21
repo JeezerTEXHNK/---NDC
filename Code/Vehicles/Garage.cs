@@ -196,7 +196,7 @@ public sealed class Garage : Component, Component.IPressable
 	Transform? FindSpawn( VehicleDefinition def )
 	{
 		var rotation = Rotation.FromYaw( WorldRotation.Yaw() + SpawnYaw );
-		var half = def.WheelX.Max( x => MathF.Abs( x ) ) + 50f;
+		var half = def.Footprint > 0 ? def.Footprint : def.WheelX.Max( x => MathF.Abs( x ) ) + 50f;
 		var box = new BBox( new Vector3( -half, -half, 0 ), new Vector3( half, half, 80 ) );
 
 		foreach ( var point in SpawnPoints )

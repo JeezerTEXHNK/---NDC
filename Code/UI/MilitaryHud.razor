@@ -121,12 +121,24 @@
             </div>
         }
 
+        @if ( !dead && soldier.GetComponent<Parachute>() is { } parachute && (parachute.CanOpen || parachute.IsOpen) )
+        {
+            <div class="vehicle">
+                <div class="vehicle-name">Парашют</div>
+                <div class="vehicle-hint">@(parachute.IsOpen ? "WASD — управлять куполом" : "ПРОБЕЛ — раскрыть")</div>
+            </div>
+        }
+
         @if ( !dead && VehicleSeat.Of( soldier ) is { } seat && seat.Vehicle is { } vehicle )
         {
             <div class="vehicle">
                 <div class="vehicle-name">@($"{vehicle.Title} — {seat.RoleName}")</div>
                 <div class="vehicle-row">
                     <span class="vehicle-speed">@($"{vehicle.SpeedKmh} км/ч")</span>
+                    @if ( vehicle.IsAircraft )
+                    {
+                        <span class="vehicle-stat">@($"Высота {vehicle.HeightMeters} м")</span>
+                    }
                     <span class="vehicle-stat @(HealthShare( vehicle ) < 30 ? "low" : "")">@($"Прочность {HealthShare( vehicle )}%")</span>
                     <span class="vehicle-stat @(FuelShare( vehicle ) < 15 ? "low" : "")">@($"Топливо {FuelShare( vehicle )}%")</span>
                 </div>
@@ -138,9 +150,13 @@
                 {
                     <div class="vehicle-gun">@GunText( vehicle )</div>
                 }
+                @if ( vehicle.Definition?.Rockets is not null )
+                {
+                    <div class="vehicle-gun">@($"{vehicle.Definition.Rockets.Name}: {vehicle.Rockets}")</div>
+                }
                 <div class="vehicle-hint">@SeatHint( vehicle, seat )</div>
             </div>
-            @if ( seat.IsGunner )
+            @if ( seat.IsGunner || (seat.IsDriver && vehicle.Definition?.Rockets is not null) )
             {
                 <div class="vehicle-crosshair"></div>
             }
@@ -353,6 +369,12 @@
     {
         if ( seat.AllowWeapons ) return "E — выйти, оружие доступно";
         var seats = $"1–{vehicle.Seats.Count} — пересесть, E — выйти";
+        if ( seat.IsDriver && vehicle.IsAircraft )
+        {
+            if ( vehicle.RotorSpeed < 0.9f ) return $"Винт раскручивается... {(int)(vehicle.RotorSpeed * 100f)}%";
+            var fire = vehicle.Definition?.Rockets is null ? "" : "ЛКМ — ракеты, ";
+            return $"W/S — вперёд и назад, A/D — поворот, ПРОБЕЛ — вверх, CTRL — вниз, {fire}{seats}";
+        }
         if ( seat.IsDriver ) return $"WASD — ехать, ПРОБЕЛ — тормоз, ЛКМ — сигнал, R — перевернуть. {seats}";
         if ( seat.IsGunner ) return $"ЛКМ — огонь. {seats}";
         return seats;
@@ -462,6 +484,12 @@
             }
         }
 
+        if ( soldier.GetComponent<Parachute>() is { } parachute )
+        {
+            hash.Add( parachute.CanOpen );
+            hash.Add( parachute.IsOpen );
+        }
+
         if ( VehicleSeat.Of( soldier ) is { } seat && seat.Vehicle is { } vehicle )
         {
             hash.Add( seat );
@@ -472,6 +500,9 @@
             hash.Add( vehicle.Shells );
             hash.Add( vehicle.ClipShells );
             hash.Add( vehicle.GunReloading );
+            hash.Add( vehicle.Rockets );
+            hash.Add( vehicle.HeightMeters );
+            hash.Add( (int)(vehicle.RotorSpeed * 100f) );
         }
 
         var controller = soldier.GetComponent<PlayerController>();

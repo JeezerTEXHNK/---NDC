@@ -252,11 +252,13 @@ public sealed partial class Vehicle : Component, Component.IPressable, Component
 
 		EngineOn = driver.IsValid() && Fuel > 0;
 		BurnFuel( def, controls );
-		SimulateDrive( def, controls );
+		if ( def.Aircraft ) SimulateFlight( def, controls );
+		else SimulateDrive( def, controls );
 		RunOver( driver );
 		CountDistance( driver );
 
 		if ( def.Gun is not null ) TickGun( def.Gun );
+		if ( def.Rockets is not null ) TickRockets( def.Rockets, driver, controls );
 		if ( def.Support is not null ) TickSupport( def.Support );
 	}
 
@@ -265,6 +267,10 @@ public sealed partial class Vehicle : Component, Component.IPressable, Component
 		if ( !EngineOn || !controls.IsValid() ) return;
 
 		var load = Math.Max( MathF.Abs( controls.Drive.x ), def.Tracked ? MathF.Abs( controls.Drive.y ) * 0.5f : 0f );
+
+		// Hanging in the air costs fuel too.
+		if ( def.Aircraft ) load = HeightAboveGround > 30f ? Math.Max( load, 0.6f ) : load * 0.3f;
+
 		Fuel = Math.Max( 0f, Fuel - def.FuelPerMinute / 60f * (0.1f + load * 0.9f) * Time.Delta );
 
 		if ( Fuel <= 0 ) Notify.Send( Driver?.OwnerConnection, "Топливо закончилось" );
@@ -281,7 +287,7 @@ public sealed partial class Vehicle : Component, Component.IPressable, Component
 
 		var whole = (int)_meters;
 		_meters -= whole;
-		DailyTasks.Count( driver, DailyTasks.Drive, whole );
+		DailyTasks.Count( driver, IsAircraft ? DailyTasks.Fly : DailyTasks.Drive, whole );
 	}
 
 	// ---------- running people over (host) ----------

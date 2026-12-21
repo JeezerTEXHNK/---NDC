@@ -11,7 +11,7 @@ public static class VehicleModules
 	public const int Engine = 1;
 
 	/// <summary>
-	/// Wheels or tracks: can't drive at all.
+	/// Wheels or tracks: can't drive at all. On a helicopter the tail rotor: it spins.
 	/// </summary>
 	public const int Running = 2;
 
@@ -22,10 +22,10 @@ public static class VehicleModules
 
 	public static readonly int[] All = { Engine, Running, Gun };
 
-	public static string Name( int module ) => module switch
+	public static string Name( int module, bool aircraft ) => module switch
 	{
 		Engine => "двигатель",
-		Running => "ходовая",
+		Running => aircraft ? "хвостовой винт" : "ходовая",
 		Gun => "орудие",
 		_ => ""
 	};
@@ -38,7 +38,9 @@ public sealed partial class Vehicle
 	/// <summary>
 	/// "двигатель, ходовая", or empty.
 	/// </summary>
-	public string BrokenText => string.Join( ", ", VehicleModules.All.Where( Has ).Select( VehicleModules.Name ) );
+	public string BrokenText => string.Join( ", ", VehicleModules.All.Where( Has ).Select( ModuleName ) );
+
+	string ModuleName( int module ) => VehicleModules.Name( module, IsAircraft );
 
 	void IDamageable.OnDamage( in DamageInfo damage )
 	{
@@ -91,12 +93,12 @@ public sealed partial class Vehicle
 
 	void BreakModule( VehicleDefinition def )
 	{
-		var intact = VehicleModules.All.Where( x => !Has( x ) && (x != VehicleModules.Gun || def.Gun is not null) ).ToArray();
+		var intact = VehicleModules.All.Where( x => !Has( x ) && (x != VehicleModules.Gun || def.Gun is not null || def.Rockets is not null) ).ToArray();
 		if ( intact.Length == 0 ) return;
 
 		var module = Random.Shared.FromArray( intact );
 		Broken |= module;
-		TellOccupants( $"Повреждение: {VehicleModules.Name( module )}" );
+		TellOccupants( $"Повреждение: {ModuleName( module )}" );
 	}
 
 	void TellOccupants( string text )
@@ -159,8 +161,8 @@ public sealed partial class Vehicle
 		if ( broken != 0 )
 		{
 			Broken &= ~broken;
-			Notify.Send( caller, $"{Title}: исправлено — {VehicleModules.Name( broken )}" );
-			TellOccupants( $"Исправлено: {VehicleModules.Name( broken )}" );
+			Notify.Send( caller, $"{Title}: исправлено — {ModuleName( broken )}" );
+			TellOccupants( $"Исправлено: {ModuleName( broken )}" );
 			DailyTasks.Count( user, DailyTasks.Repair, 100 );
 			return true;
 		}

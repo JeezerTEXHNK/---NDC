@@ -7,6 +7,7 @@ public sealed class CharacterConfig
 {
 	public StaminaSettings Stamina { get; set; } = new();
 	public RegenSettings Regen { get; set; } = new();
+	public FallSettings Fall { get; set; } = new();
 
 	/// <summary>
 	/// Damage multiplier by where the bullet hit. The head uses HeadshotMultiplier from weapons.json.
@@ -66,6 +67,19 @@ public sealed class RegenSettings
 	/// Regeneration stops at this share of max health (1 = full).
 	/// </summary>
 	public float MaxFraction { get; set; } = 1;
+}
+
+public sealed class FallSettings
+{
+	/// <summary>
+	/// Landing slower than this doesn't hurt, units per second (620 is a drop of about 5.5 m).
+	/// </summary>
+	public float SafeSpeed { get; set; } = 620;
+
+	/// <summary>
+	/// Damage per unit of speed above that. 0 = falling never hurts.
+	/// </summary>
+	public float DamagePerSpeed { get; set; } = 0.15f;
 }
 
 public sealed class BodyPartSettings
@@ -189,6 +203,7 @@ public static class CharacterCatalog
 		config ??= new CharacterConfig();
 		config.Stamina ??= new();
 		config.Regen ??= new();
+		config.Fall ??= new();
 		config.BodyParts ??= new();
 		config.Armor ??= new();
 		config.Perks ??= new();
