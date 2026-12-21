@@ -111,6 +111,11 @@ public sealed class Rocket : Component
 	public float Radius { get; set; }
 	public string WeaponName { get; set; }
 
+	/// <summary>
+	/// The vehicle that fired it: flies out of it freely.
+	/// </summary>
+	public GameObject Launcher { get; set; }
+
 	TimeSince _alive;
 	bool _done;
 
@@ -133,6 +138,7 @@ public sealed class Rocket : Component
 			.Radius( 2f );
 
 		if ( shooter.IsValid() ) trace = trace.IgnoreGameObjectHierarchy( shooter.GameObject );
+		if ( Launcher.IsValid() ) trace = trace.IgnoreGameObjectHierarchy( Launcher );
 
 		var tr = trace.Run();
 
@@ -153,17 +159,27 @@ public sealed class Rocket : Component
 	/// </summary>
 	public static Rocket Launch( WeaponDefinition def, Soldier shooter, Vector3 start, Vector3 direction )
 	{
-		if ( !Networking.IsHost || def is null ) return null;
+		if ( def is null ) return null;
+		return Launch( def.Projectile, shooter, start, direction, def.ProjectileSpeed, def.Damage, def.BlastRadius, def.Name ?? def.Id );
+	}
 
-		var go = Explosives.ClonePrefab( def.Projectile, new Transform( start, Rotation.LookAt( direction ) ) );
+	/// <summary>
+	/// Host: the same for a vehicle's gun. <paramref name="launcher"/> is the vehicle.
+	/// </summary>
+	public static Rocket Launch( string prefab, Soldier shooter, Vector3 start, Vector3 direction, float speed, float damage, float radius, string weaponName, GameObject launcher = null )
+	{
+		if ( !Networking.IsHost ) return null;
+
+		var go = Explosives.ClonePrefab( prefab, new Transform( start, Rotation.LookAt( direction ) ) );
 		if ( !go.IsValid() ) return null;
 
 		var rocket = go.GetOrAddComponent<Rocket>();
-		rocket.Velocity = direction.Normal * Math.Max( def.ProjectileSpeed, 100f );
+		rocket.Velocity = direction.Normal * Math.Max( speed, 100f );
 		rocket.ShooterNumber = shooter?.CharacterNumber ?? 0;
-		rocket.Damage = def.Damage;
-		rocket.Radius = def.BlastRadius;
-		rocket.WeaponName = def.Name ?? def.Id;
+		rocket.Damage = damage;
+		rocket.Radius = radius;
+		rocket.WeaponName = weaponName;
+		rocket.Launcher = launcher;
 
 		go.Enabled = true;
 		go.NetworkSpawn( true, null );

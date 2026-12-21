@@ -1,0 +1,452 @@
+{
+  "RootObject": {
+    "__guid": "7c1b5a84-e7be-4366-a990-3614792a90f9",
+    "__version": 2,
+    "Flags": 0,
+    "Name": "repair_truck",
+    "Position": "0,0,0",
+    "Rotation": "0,0,0,1",
+    "Scale": "1,1,1",
+    "Tags": "",
+    "Enabled": true,
+    "NetworkMode": 1,
+    "NetworkFlags": 0,
+    "NetworkOrphaned": 1,
+    "NetworkTransmit": true,
+    "OwnerTransfer": 1,
+    "Components": [
+      {
+        "__type": "Sandbox.Rigidbody",
+        "__guid": "8314a101-81b9-420a-bda7-201004796417",
+        "__enabled": true,
+        "Flags": 0,
+        "AngularDamping": 0.6,
+        "LinearDamping": 0,
+        "Gravity": true,
+        "GravityScale": 1,
+        "MassOverride": 7000,
+        "OverrideMassCenter": true,
+        "MassCenterOverride": "5,0,30",
+        "MotionEnabled": true,
+        "StartAsleep": false,
+        "EnableImpactDamage": false,
+        "RigidbodyFlags": 0
+      },
+      {
+        "__type": "Sandbox.BoxCollider",
+        "__guid": "eccda8ce-2c05-442c-89d2-262169cd9038",
+        "__enabled": true,
+        "Flags": 0,
+        "Center": "0,0,27.5",
+        "Scale": "196,96,21",
+        "IsTrigger": false,
+        "Static": false
+      },
+      {
+        "__type": "Sandbox.BoxCollider",
+        "__guid": "0e418b06-1fb3-463e-bab4-4fd9349e8937",
+        "__enabled": true,
+        "Flags": 0,
+        "Center": "53,0,82",
+        "Scale": "86,92,88",
+        "IsTrigger": false,
+        "Static": false
+      },
+      {
+        "__type": "MilitaryRP.Vehicle",
+        "__guid": "3915e067-fd03-468e-ae6a-0df83754c0a7",
+        "__enabled": true,
+        "Flags": 0,
+        "VehicleId": "repair_truck",
+        "Gun": null,
+        "Muzzle": null
+      }
+    ],
+    "Children": [
+      {
+        "__guid": "7ff19619-122a-40c5-8179-7e5a2ebd5527",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Model",
+        "Position": "0,0,0",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [
+          {
+            "__type": "Sandbox.ModelRenderer",
+            "__guid": "19c74bf6-be50-495e-8ec6-7e99d99794ff",
+            "__enabled": true,
+            "Flags": 0,
+            "Model": "models/vista/vehicles/vista_truck.vmdl",
+            "RenderType": "On",
+            "Tint": "0.4,0.44,0.28,1"
+          }
+        ],
+        "Children": []
+      },
+      {
+        "__guid": "92a19901-4ed9-45c9-bd17-92c5709bda06",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Exit L",
+        "Position": "50,95,12",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": []
+      },
+      {
+        "__guid": "04a6ede5-fe00-427c-a4f9-7a417aa53f09",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Exit R",
+        "Position": "50,-95,12",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": []
+      },
+      {
+        "__guid": "d873cee8-5b7e-4e4f-90a2-df14cfb7ed58",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Exit B",
+        "Position": "-145,0,12",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": []
+      },
+      {
+        "__guid": "3f0613c4-935c-4841-9d36-89f40123b3bf",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Seat - driver",
+        "Position": "62,21,52",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [
+          {
+            "__type": "MilitaryRP.VehicleSeat",
+            "__guid": "568d6f1c-feda-4bb0-8c71-73c53f5018e5",
+            "__enabled": true,
+            "Flags": 0,
+            "Role": "driver",
+            "Protected": false,
+            "AllowWeapons": false,
+            "SitPose": "Chair",
+            "SitHeight": 0,
+            "SeatPosition": {
+              "_type": "gameobject",
+              "go": "ac0db9b4-2178-4ad6-9b9e-fca7b3801102"
+            },
+            "EyePosition": {
+              "_type": "gameobject",
+              "go": "58d9c464-90bf-412c-8455-b0e4ba767846"
+            },
+            "ExitPoints": [
+              {
+                "_type": "gameobject",
+                "go": "92a19901-4ed9-45c9-bd17-92c5709bda06"
+              },
+              {
+                "_type": "gameobject",
+                "go": "04a6ede5-fe00-427c-a4f9-7a417aa53f09"
+              },
+              {
+                "_type": "gameobject",
+                "go": "d873cee8-5b7e-4e4f-90a2-df14cfb7ed58"
+              }
+            ],
+            "PitchRange": "-70,70",
+            "YawRange": "-1000000,1000000",
+            "TooltipTitle": "",
+            "TooltipIcon": "",
+            "TooltipDescription": ""
+          }
+        ],
+        "Children": [
+          {
+            "__guid": "ac0db9b4-2178-4ad6-9b9e-fca7b3801102",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Sit",
+            "Position": "0,0,0",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [],
+            "Children": []
+          },
+          {
+            "__guid": "58d9c464-90bf-412c-8455-b0e4ba767846",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Eye",
+            "Position": "0,0,43",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [],
+            "Children": []
+          }
+        ]
+      },
+      {
+        "__guid": "db5cdd01-b66c-419c-bb3a-5ecc9fffe621",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Seat - passenger",
+        "Position": "62,-21,52",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [
+          {
+            "__type": "MilitaryRP.VehicleSeat",
+            "__guid": "9df964cd-2dca-40af-b3e6-8d3c99e68980",
+            "__enabled": true,
+            "Flags": 0,
+            "Role": "passenger",
+            "Protected": false,
+            "AllowWeapons": false,
+            "SitPose": "Chair",
+            "SitHeight": 0,
+            "SeatPosition": {
+              "_type": "gameobject",
+              "go": "a746fc91-819a-4f86-b17b-70e517d815e9"
+            },
+            "EyePosition": {
+              "_type": "gameobject",
+              "go": "a51f2a35-1840-4529-9d1e-5fce0686ce5b"
+            },
+            "ExitPoints": [
+              {
+                "_type": "gameobject",
+                "go": "92a19901-4ed9-45c9-bd17-92c5709bda06"
+              },
+              {
+                "_type": "gameobject",
+                "go": "04a6ede5-fe00-427c-a4f9-7a417aa53f09"
+              },
+              {
+                "_type": "gameobject",
+                "go": "d873cee8-5b7e-4e4f-90a2-df14cfb7ed58"
+              }
+            ],
+            "PitchRange": "-70,70",
+            "YawRange": "-1000000,1000000",
+            "TooltipTitle": "",
+            "TooltipIcon": "",
+            "TooltipDescription": ""
+          }
+        ],
+        "Children": [
+          {
+            "__guid": "a746fc91-819a-4f86-b17b-70e517d815e9",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Sit",
+            "Position": "0,0,0",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [],
+            "Children": []
+          },
+          {
+            "__guid": "a51f2a35-1840-4529-9d1e-5fce0686ce5b",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Eye",
+            "Position": "0,0,43",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [],
+            "Children": []
+          }
+        ]
+      },
+      {
+        "__guid": "e5487712-53a3-4a87-bb37-67e09bcabcac",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Seat - passenger",
+        "Position": "34,0,52",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [
+          {
+            "__type": "MilitaryRP.VehicleSeat",
+            "__guid": "14712e87-5fa4-4a9f-b64c-a8f8f8937500",
+            "__enabled": true,
+            "Flags": 0,
+            "Role": "passenger",
+            "Protected": false,
+            "AllowWeapons": false,
+            "SitPose": "Chair",
+            "SitHeight": 0,
+            "SeatPosition": {
+              "_type": "gameobject",
+              "go": "a739984c-7df7-479a-8390-f1e5260a33e6"
+            },
+            "EyePosition": {
+              "_type": "gameobject",
+              "go": "d667963c-a80d-4975-a244-4c74e7083af9"
+            },
+            "ExitPoints": [
+              {
+                "_type": "gameobject",
+                "go": "92a19901-4ed9-45c9-bd17-92c5709bda06"
+              },
+              {
+                "_type": "gameobject",
+                "go": "04a6ede5-fe00-427c-a4f9-7a417aa53f09"
+              },
+              {
+                "_type": "gameobject",
+                "go": "d873cee8-5b7e-4e4f-90a2-df14cfb7ed58"
+              }
+            ],
+            "PitchRange": "-70,70",
+            "YawRange": "-1000000,1000000",
+            "TooltipTitle": "",
+            "TooltipIcon": "",
+            "TooltipDescription": ""
+          }
+        ],
+        "Children": [
+          {
+            "__guid": "a739984c-7df7-479a-8390-f1e5260a33e6",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Sit",
+            "Position": "0,0,0",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [],
+            "Children": []
+          },
+          {
+            "__guid": "d667963c-a80d-4975-a244-4c74e7083af9",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Eye",
+            "Position": "0,0,43",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [],
+            "Children": []
+          }
+        ]
+      }
+    ],
+    "__properties": {
+      "NetworkInterpolation": true,
+      "PhysicsMode": "Physics3D",
+      "TimeScale": 1,
+      "WantsSystemScene": true,
+      "Metadata": {},
+      "NavMesh": {
+        "Enabled": false
+      }
+    },
+    "__variables": []
+  },
+  "ResourceVersion": 2,
+  "ShowInMenu": false,
+  "MenuPath": null,
+  "MenuIcon": null,
+  "DontBreakAsTemplate": false,
+  "__references": [
+    "facepunch.vista_truck#309592"
+  ],
+  "__version": 2
+}

@@ -23,6 +23,9 @@ public static class DailyTasks
 		[Throw] = "Брошено гранат",
 		[Plant] = "Установлено зарядов и растяжек",
 		[Rocket] = "Выпущено ракет",
+		[Repair] = "Отремонтировано техники (прочность)",
+		[Drive] = "Проехано за рулём, м",
+		[Destroy] = "Уничтожено вражеской техники",
 		[Report] = "Докладов по рации",
 		[Command] = "Отдано строевых команд",
 		[Gesture] = "Жестов",
@@ -38,6 +41,9 @@ public static class DailyTasks
 	public const string Throw = "throw";
 	public const string Plant = "plant";
 	public const string Rocket = "rocket";
+	public const string Repair = "repair";
+	public const string Drive = "drive";
+	public const string Destroy = "destroy";
 	public const string Report = "report";
 	public const string Command = "command";
 	public const string Gesture = "gesture";

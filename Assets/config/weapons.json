@@ -448,6 +448,7 @@
       "Delay": 2,
       "Units": [ "training_center", "recon41", "assault104", "motor501", "vehicle_regiment", "military_police", "medical", "hq", "sof_shadow", "opfor" ],
       "SpawnWith": true
-    }
+    },
+    { "Id": "repair_kit", "Name": "Ремкомплект", "Kind": "repair_kit", "Slot": 5, "HoldType": "item", "ClipSize": 6, "Amount": 150, "Delay": 3, "UseRange": 130, "Units": ["vehicle_regiment", "opfor"], "Services": ["engineers"] }
   ]
 }

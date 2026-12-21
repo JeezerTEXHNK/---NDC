@@ -13,11 +13,12 @@ public static class Equipment
 	public const string C4 = "c4";
 	public const string Tripwire = "tripwire";
 	public const string Binoculars = "binoculars";
+	public const string RepairKit = "repair_kit";
 
 	/// <summary>
 	/// Every equipment Kind the game understands.
 	/// </summary>
-	public static readonly string[] KnownKinds = { Medkit, AmmoPack, Handcuffs, Grenades, C4, Tripwire, Binoculars };
+	public static readonly string[] KnownKinds = { Medkit, AmmoPack, Handcuffs, Grenades, C4, Tripwire, Binoculars, RepairKit };
 
 	/// <summary>
 	/// Does this button use the item on its holder rather than on whoever he looks at?

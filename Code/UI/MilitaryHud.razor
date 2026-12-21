@@ -121,6 +121,31 @@
             </div>
         }
 
+        @if ( !dead && VehicleSeat.Of( soldier ) is { } seat && seat.Vehicle is { } vehicle )
+        {
+            <div class="vehicle">
+                <div class="vehicle-name">@($"{vehicle.Title} — {seat.RoleName}")</div>
+                <div class="vehicle-row">
+                    <span class="vehicle-speed">@($"{vehicle.SpeedKmh} км/ч")</span>
+                    <span class="vehicle-stat @(HealthShare( vehicle ) < 30 ? "low" : "")">@($"Прочность {HealthShare( vehicle )}%")</span>
+                    <span class="vehicle-stat @(FuelShare( vehicle ) < 15 ? "low" : "")">@($"Топливо {FuelShare( vehicle )}%")</span>
+                </div>
+                @if ( vehicle.Broken != 0 )
+                {
+                    <div class="vehicle-broken">@($"Повреждено: {vehicle.BrokenText}")</div>
+                }
+                @if ( vehicle.Definition?.Gun is not null )
+                {
+                    <div class="vehicle-gun">@GunText( vehicle )</div>
+                }
+                <div class="vehicle-hint">@SeatHint( vehicle, seat )</div>
+            </div>
+            @if ( seat.IsGunner )
+            {
+                <div class="vehicle-crosshair"></div>
+            }
+        }
+
         @if ( !dead && controller.IsValid() && controller.Tooltips.Count > 0 )
         {
             var tip = controller.Tooltips[0];
@@ -255,6 +280,7 @@
         Equipment.Grenades => "ЛКМ — бросить, ПКМ — бросить недалеко, R — другая граната",
         Equipment.C4 => "ЛКМ — установить заряд, ПКМ — подорвать все",
         Equipment.Tripwire => "ЛКМ — поставить растяжку, ПКМ — снять свою рядом",
+        Equipment.RepairKit => "ЛКМ — чинить технику",
         Equipment.Binoculars => "ПКМ (держать) — смотреть, ЛКМ — отметить цель",
         _ => ""
     };
@@ -307,6 +333,29 @@
         // 1 unit ≈ 2.54 cm.
         var meters = camera.WorldPosition.Distance( marker.Position ) * 0.0254f;
         return $"{meters:0} м";
+    }
+
+    static int HealthShare( Vehicle vehicle )
+        => (int)MathF.Ceiling( vehicle.Health * 100f / Math.Max( vehicle.Definition?.Health ?? 1f, 1f ) );
+
+    static int FuelShare( Vehicle vehicle )
+        => (int)MathF.Ceiling( vehicle.Fuel * 100f / Math.Max( vehicle.Definition?.Fuel ?? 1f, 1f ) );
+
+    static string GunText( Vehicle vehicle )
+    {
+        var name = vehicle.Definition.Gun.Name;
+        if ( vehicle.Shells <= 0 ) return $"{name}: снаряды закончились";
+        if ( vehicle.GunReloading ) return $"{name}: перезарядка... (осталось {vehicle.Shells})";
+        return $"{name}: {vehicle.ClipShells} / {vehicle.Shells - vehicle.ClipShells}";
+    }
+
+    static string SeatHint( Vehicle vehicle, VehicleSeat seat )
+    {
+        if ( seat.AllowWeapons ) return "E — выйти, оружие доступно";
+        var seats = $"1–{vehicle.Seats.Count} — пересесть, E — выйти";
+        if ( seat.IsDriver ) return $"WASD — ехать, ПРОБЕЛ — тормоз, ЛКМ — сигнал, R — перевернуть. {seats}";
+        if ( seat.IsGunner ) return $"ЛКМ — огонь. {seats}";
+        return seats;
     }
 
     static float StaminaPercent( SoldierControls controls )
@@ -411,6 +460,18 @@
                 if ( military.IsZoomed ) hash.Add( RealTime.Now );
                 if ( military.Kind is Equipment.C4 or Equipment.Tripwire ) hash.Add( military.PlacedCount() );
             }
+        }
+
+        if ( VehicleSeat.Of( soldier ) is { } seat && seat.Vehicle is { } vehicle )
+        {
+            hash.Add( seat );
+            hash.Add( vehicle.SpeedKmh );
+            hash.Add( HealthShare( vehicle ) );
+            hash.Add( FuelShare( vehicle ) );
+            hash.Add( vehicle.Broken );
+            hash.Add( vehicle.Shells );
+            hash.Add( vehicle.ClipShells );
+            hash.Add( vehicle.GunReloading );
         }
 
         var controller = soldier.GetComponent<PlayerController>();

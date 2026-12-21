@@ -82,6 +82,7 @@ public static class WeaponCatalog
 				Log.Warning( $"[MilitaryRP] Weapon id '{weapon.Id}' is used twice in {ConfigPath}." );
 
 			weapon.Units ??= new();
+			weapon.Services ??= new();
 			Validate( weapon );
 		}
 
@@ -153,6 +154,9 @@ public static class WeaponCatalog
 
 		if ( weapon.Units.Count > 0 && !weapon.Units.Contains( soldier.UnitId ) )
 			return "Оружие не положено вашему подразделению";
+
+		if ( weapon.Services.Count > 0 && soldier.Unit is { HasServices: true } && !weapon.Services.Contains( soldier.ServiceId ) )
+			return "Не положено вашей службе";
 
 		if ( !string.IsNullOrEmpty( weapon.MinRank ) )
 		{

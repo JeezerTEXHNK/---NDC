@@ -19,6 +19,11 @@ public static class GameMenus
 	public static Guid? ArmoryId { get; private set; }
 
 	/// <summary>
+	/// The garage whose menu is open (GameObject id), or null.
+	/// </summary>
+	public static Guid? GarageId { get; private set; }
+
+	/// <summary>
 	/// Radial menu (Q).
 	/// </summary>
 	public static bool RadialOpen { get; private set; }
@@ -28,7 +33,7 @@ public static class GameMenus
 	/// </summary>
 	public static bool MainMenuOpen { get; private set; }
 
-	public static bool AnyOpen => ScoreboardOpen || ArmoryId.HasValue || RadialOpen || MainMenuOpen;
+	public static bool AnyOpen => ScoreboardOpen || ArmoryId.HasValue || GarageId.HasValue || RadialOpen || MainMenuOpen;
 
 	public static void ToggleMainMenu()
 	{
@@ -50,9 +55,7 @@ public static class GameMenus
 			return;
 		}
 
-		ArmoryId = null;
-		RadialOpen = false;
-		MainMenuOpen = false;
+		CloseAll();
 		ScoreboardOpen = true;
 	}
 
@@ -61,8 +64,7 @@ public static class GameMenus
 	/// </summary>
 	public static void ShowCard( int number )
 	{
-		ArmoryId = null;
-		RadialOpen = false;
+		CloseAll();
 		ScoreboardOpen = true;
 		SelectedNumber = number;
 	}
@@ -89,11 +91,17 @@ public static class GameMenus
 
 	public static void OpenArmory( Guid armoryId )
 	{
-		ScoreboardOpen = false;
-		RadialOpen = false;
-		MainMenuOpen = false;
+		CloseAll();
 		ArmoryId = armoryId;
 	}
+
+	public static void OpenGarage( Guid garageId )
+	{
+		CloseAll();
+		GarageId = garageId;
+	}
+
+	public static void CloseGarage() => GarageId = null;
 
 	public static void CloseArmory() => ArmoryId = null;
 
@@ -103,5 +111,6 @@ public static class GameMenus
 		RadialOpen = false;
 		MainMenuOpen = false;
 		ArmoryId = null;
+		GarageId = null;
 	}
 }

@@ -43,6 +43,10 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 	{
 		if ( !Networking.IsHost || IsDead ) return;
 
+		// Sitting in a vehicle: armour stops everything, and blasts are passed on by the vehicle itself.
+		if ( VehicleSeat.Of( Soldier ) is { } seat && !damage.Tags.Has( VehicleSeat.OccupantTag )
+			&& (seat.Protected || damage.Tags.Has( Explosives.DamageTag )) ) return;
+
 		var combat = WeaponCatalog.Combat;
 		var attacker = damage.Attacker?.GetComponent<Soldier>();
 
@@ -78,7 +82,11 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 		if ( Health <= 0 )
 		{
 			string cause;
-			if ( blast )
+			if ( damage.Tags.Has( Vehicle.RunOverTag ) )
+			{
+				cause = $"наезд, {damage.Weapon?.GetComponent<Vehicle>()?.Title}";
+			}
+			else if ( blast )
 			{
 				var source = damage.Weapon?.GetComponent<BlastSource>()?.WeaponName;
 				cause = string.IsNullOrEmpty( source ) ? "взрыв" : $"{source}, взрыв";
@@ -132,6 +140,9 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 		if ( !Networking.IsHost || IsDead ) return;
 
 		var victim = Soldier;
+
+		// The body falls out next to the vehicle.
+		if ( VehicleSeat.Of( victim ) is { } seat ) seat.Eject( Controller );
 
 		Health = 0;
 		IsDead = true;
