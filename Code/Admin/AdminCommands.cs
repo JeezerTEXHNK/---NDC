@@ -223,6 +223,12 @@ public static class AdminCommands
 	public static void GagCmd( int number, int seconds = 600 ) => RequestGag( number, seconds );
 
 	/// <summary>
+	/// mrp_mute 53 600 — no voice for 10 minutes, neither nearby nor on the radio; mrp_mute 53 0 lifts it.
+	/// </summary>
+	[ConCmd( "mrp_mute" )]
+	public static void MuteCmd( int number, int seconds = 600 ) => RequestMute( number, seconds );
+
+	/// <summary>
 	/// mrp_clear_explosives — removes every C4, tripwire, flying grenade, rocket and smoke screen.
 	/// </summary>
 	[ConCmd( "mrp_clear_explosives" )]
@@ -904,6 +910,30 @@ public static class AdminCommands
 			Audit( caller, $"{caller?.DisplayName} снял запрет чата с {target}" );
 		}
 	}
+	[Rpc.Host]
+	public static void RequestMute( int number, int seconds )
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsEventMaster( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var target = Soldier.FindByNumber( number );
+		if ( target is null || target.SteamIdValue == 0 ) { Reply( caller, $"Игрок {number:0000} не найден" ); return; }
+
+		seconds = Math.Max( seconds, 0 );
+		VoiceMutes.Set( target.SteamIdValue, seconds );
+
+		if ( seconds > 0 )
+		{
+			Notify.Send( target.OwnerConnection, $"Администрация отключила вам микрофон на {Police.FormatTime( seconds )}" );
+			Audit( caller, $"{caller?.DisplayName} отключил микрофон {target} на {Police.FormatTime( seconds )}" );
+		}
+		else
+		{
+			Notify.Send( target.OwnerConnection, "Микрофон снова включён" );
+			Audit( caller, $"{caller?.DisplayName} вернул микрофон {target}" );
+		}
+	}
+
 
 	[Rpc.Host]
 	public static void RequestClearBots()

@@ -424,3 +424,52 @@ i
 	.announcement-title { font-size: 14px; letter-spacing: 3px; color: #c9a227; }
 	.announcement-text { font-size: 20px; text-align: center; }
 }
+
+// Radio channel with the people being heard above it, over the ammo panel.
+.comms
+{
+	position: absolute;
+	right: 24px;
+	bottom: 190px;
+	flex-direction: column;
+	align-items: flex-end;
+
+	.speaker
+	{
+		align-items: center;
+		margin-bottom: 4px;
+		padding: 4px 10px;
+		background-color: $panel;
+		border-radius: 2px;
+		font-size: 15px;
+
+		i { margin-right: 8px; font-size: 18px; opacity: 0.8; }
+
+		&.radio { border-right: 3px solid $accent; i { color: $accent; opacity: 1; } }
+	}
+}
+
+.radio-panel
+{
+	align-items: center;
+	margin-top: 4px;
+	padding: 6px 12px;
+	background-color: $panel;
+	border-right: 3px solid $accent;
+	border-radius: 2px;
+
+	i { margin-right: 10px; font-size: 24px; color: $accent; }
+
+	.radio-info { flex-direction: column; }
+	.radio-channel { font-size: 15px; }
+	.radio-hint { font-size: 12px; opacity: 0.7; }
+
+	&.on-air
+	{
+		border-right-color: $danger;
+		i { color: $danger; }
+		.radio-hint { color: $danger; opacity: 1; }
+	}
+
+	&.off { opacity: 0.6; border-right-color: rgba( 255, 255, 255, 0.3 ); i { color: #e8eadf; } }
+}

@@ -3,6 +3,43 @@
   "WhisperRadius": 150,
   "YellRadius": 1600,
 
+  "Radio": {
+    "VoiceRadius": 900,
+    "EarDistance": 250,
+    "Volume": 0.8,
+    "Effect": true,
+    "Channels": [
+      {
+        "Id": "base", "Name": "Общий эфир", "Icon": "public", "Frequency": 40.0,
+        "Speak": { "MinRank": "junior_sergeant", "Units": [ "training_center", "military_police", "hq" ] },
+        "Listen": { "Everyone": true }
+      },
+      {
+        "Id": "unit", "Name": "Подразделение", "Icon": "groups", "Frequency": 45.0, "PerUnit": true,
+        "Speak": { "Everyone": true },
+        "Listen": { "Everyone": true }
+      },
+      {
+        "Id": "platoon1", "Name": "1-й взвод", "Icon": "looks_one", "Frequency": 45.25, "PerUnit": true,
+        "Speak": { "Everyone": true }
+      },
+      {
+        "Id": "platoon2", "Name": "2-й взвод", "Icon": "looks_two", "Frequency": 45.5, "PerUnit": true,
+        "Speak": { "Everyone": true }
+      },
+      {
+        "Id": "aviation", "Name": "Авиация", "Icon": "flight", "Frequency": 60.0,
+        "Speak": { "Officers": true, "Services": [ "aviation" ], "Units": [ "hq", "recon41", "assault104", "medical", "sof_shadow" ] },
+        "Listen": { "Services": [ "aviation" ] }
+      },
+      {
+        "Id": "command", "Name": "Штаб", "Icon": "star", "Frequency": 70.0,
+        "Speak": { "Officers": true, "Units": [ "hq" ] },
+        "Listen": { "Officers": true, "Units": [ "hq" ] }
+      }
+    ]
+  },
+
   "CommandRadius": 1500,
   "CommandMinRank": "junior_sergeant",
   "DrillCommands": [ "Становись!", "Равняйсь!", "Смирно!", "Вольно!", "Разойдись!", "За мной!", "Занять оборону!", "Привал!" ],
