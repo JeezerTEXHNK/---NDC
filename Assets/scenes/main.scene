@@ -110,7 +110,7 @@
       "Name": "Plane",
       "Position": "0,0,0",
       "Rotation": "0,0,0,1",
-      "Scale": "8,8,1",
+      "Scale": "200,200,1",
       "Tags": "",
       "Enabled": true,
       "NetworkMode": 2,
@@ -431,6 +431,12 @@
           "__guid": "4c9e2b71-8f3d-4a65-b0e2-7d1a93c5f846",
           "__enabled": true,
           "Flags": 0
+        },
+        {
+          "__type": "MilitaryRP.GarageMenu",
+          "__guid": "1771733c-ebbb-4780-afb6-839b3cbe37df",
+          "__enabled": true,
+          "Flags": 0
         }
       ],
       "Children": []
@@ -534,6 +540,128 @@
           "Title": "Оружейная",
           "WeaponIds": [],
           "UnitIds": []
+        }
+      ],
+      "Children": []
+    },
+    {
+      "__guid": "3b60c6a4-c27c-40f5-baef-08425aed6c59",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "Garage",
+      "Position": "0,-420,0",
+      "Rotation": "0,0,0.7071068,0.7071068",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.ModelRenderer",
+          "__guid": "127833c3-968c-41ad-ba42-d415f1e7888c",
+          "__enabled": true,
+          "Flags": 0,
+          "Model": "models/sbox/industrial/lockers/locker_group_01.vmdl",
+          "RenderType": "On",
+          "Tint": "0.55,0.62,0.4,1"
+        },
+        {
+          "__type": "MilitaryRP.Garage",
+          "__guid": "b4981b94-4d3b-4db7-b6a5-25c814b53a28",
+          "__enabled": true,
+          "Flags": 0,
+          "Title": "Гараж",
+          "VehicleIds": [],
+          "SpawnPoints": [
+            "-450,0,0",
+            "-450,450,0",
+            "-450,-450,0",
+            "-950,0,0",
+            "-950,450,0",
+            "-950,-450,0"
+          ],
+          "SpawnYaw": 180,
+          "ServiceRadius": 1400
+        }
+      ],
+      "Children": []
+    },
+    {
+      "__guid": "c6771543-ba17-4f17-8241-d0819dba2ef9",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "Ramp 1",
+      "Position": "1500,-1800,-10",
+      "Rotation": "0,-0.0871557,0,0.9961947",
+      "Scale": "14,8,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.ModelRenderer",
+          "__guid": "f18acfd6-90de-492d-88b1-c5913b34daf5",
+          "__enabled": true,
+          "Flags": 0,
+          "Model": "models/dev/box.vmdl",
+          "RenderType": "On",
+          "Tint": "0.35,0.35,0.33,1"
+        },
+        {
+          "__type": "Sandbox.BoxCollider",
+          "__guid": "2d13f61f-deae-4f8b-938c-cb6e51f8ef6e",
+          "__enabled": true,
+          "Flags": 0,
+          "Center": "0,0,0",
+          "Scale": "50,50,50",
+          "IsTrigger": false,
+          "Static": true
+        }
+      ],
+      "Children": []
+    },
+    {
+      "__guid": "17659b11-03d4-4a44-8f30-8bdfe4b23bac",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "Ramp 2",
+      "Position": "1500,-3000,-10",
+      "Rotation": "0,-0.1564345,0,0.9876883",
+      "Scale": "14,8,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.ModelRenderer",
+          "__guid": "ef546b1b-ed83-410d-92ba-565cd7d69f44",
+          "__enabled": true,
+          "Flags": 0,
+          "Model": "models/dev/box.vmdl",
+          "RenderType": "On",
+          "Tint": "0.35,0.35,0.33,1"
+        },
+        {
+          "__type": "Sandbox.BoxCollider",
+          "__guid": "8c148ee0-8cee-45e5-9a34-fbaeb1e4ad7a",
+          "__enabled": true,
+          "Flags": 0,
+          "Center": "0,0,0",
+          "Scale": "50,50,50",
+          "IsTrigger": false,
+          "Static": true
         }
       ],
       "Children": []

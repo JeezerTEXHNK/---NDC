@@ -59,6 +59,7 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		CharacterCatalog.Load();
 		ExplosivesCatalog.Load();
 		TasksCatalog.Load();
+		VehicleCatalog.Load();
 	}
 
 	/// <summary>
@@ -245,6 +246,7 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		player.GetOrAddComponent<BaseInventoryComponent>();
 		player.GetOrAddComponent<SoldierHealth>();
 		player.GetOrAddComponent<SoldierControls>();
+		player.GetOrAddComponent<VehicleControls>();
 		soldier.ApplyRecord( record );
 
 		player.NetworkSpawn( channel );

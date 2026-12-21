@@ -228,6 +228,34 @@ public static class AdminCommands
 	[ConCmd( "mrp_clear_explosives" )]
 	public static void ClearExplosivesCmd() => RequestClearExplosives();
 
+	/// <summary>
+	/// mrp_vehicles — vehicle types and what is on the map.
+	/// </summary>
+	[ConCmd( "mrp_vehicles" )]
+	public static void ListVehicles()
+	{
+		foreach ( var def in VehicleCatalog.Config.Vehicles )
+			Log.Info( $"{def.Id,-14} {def.Name} — на карте {Garage.ActiveCount( def.Id )} из {def.MaxActive}" );
+	}
+
+	/// <summary>
+	/// mrp_vehicle ifv — a vehicle in front of you, without limits.
+	/// </summary>
+	[ConCmd( "mrp_vehicle" )]
+	public static void VehicleCmd( string vehicleId = "pickup" ) => RequestVehicle( vehicleId );
+
+	/// <summary>
+	/// mrp_vehicle_fix — repairs, refuels and rearms the vehicle you sit in or the nearest one.
+	/// </summary>
+	[ConCmd( "mrp_vehicle_fix" )]
+	public static void VehicleFixCmd() => RequestVehicleFix();
+
+	/// <summary>
+	/// mrp_vehicles_clear — removes every vehicle; people inside are let out.
+	/// </summary>
+	[ConCmd( "mrp_vehicles_clear" )]
+	public static void VehiclesClearCmd() => RequestClearVehicles();
+
 	[ConCmd( "mrp_spectate" )]
 	public static void SpectateCmd( int number = 0 )
 	{
@@ -802,6 +830,55 @@ public static class AdminCommands
 		var removed = Explosives.ClearAll();
 		Reply( caller, $"Убрано взрывчатки: {removed}" );
 		Audit( caller, $"{caller?.DisplayName} убрал всю взрывчатку ({removed})" );
+	}
+
+	[Rpc.Host]
+	public static void RequestVehicle( string vehicleId )
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsEventMaster( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var def = VehicleCatalog.Get( vehicleId );
+		if ( def is null ) { Reply( caller, $"Нет техники '{vehicleId}' (список: mrp_vehicles)" ); return; }
+
+		var soldier = Soldier.FindByConnection( caller );
+		if ( !soldier.IsValid() ) return;
+
+		var facing = Rotation.FromYaw( soldier.WorldRotation.Yaw() );
+		var place = new Transform( soldier.WorldPosition + facing.Forward * 280f + Vector3.Up * 20f, facing * Rotation.FromYaw( 90f ) );
+		if ( !Vehicle.Spawn( def, place, null ).IsValid() ) { Reply( caller, "Не удалось создать технику" ); return; }
+
+		Audit( caller, $"{caller?.DisplayName} создал технику: {def.Name}" );
+	}
+
+	[Rpc.Host]
+	public static void RequestVehicleFix()
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsEventMaster( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var soldier = Soldier.FindByConnection( caller );
+		if ( !soldier.IsValid() ) return;
+
+		var vehicle = VehicleSeat.Of( soldier )?.Vehicle ?? Vehicle.All
+			.Where( x => !x.IsWrecked )
+			.OrderBy( x => x.WorldPosition.Distance( soldier.WorldPosition ) )
+			.FirstOrDefault();
+		if ( !vehicle.IsValid() ) { Reply( caller, "Техники нет" ); return; }
+
+		vehicle.Restore();
+		Audit( caller, $"{caller?.DisplayName} восстановил технику: {vehicle.Title}" );
+	}
+
+	[Rpc.Host]
+	public static void RequestClearVehicles()
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsEventMaster( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var vehicles = Vehicle.All.ToArray();
+		foreach ( var vehicle in vehicles ) vehicle.Remove();
+		Audit( caller, $"{caller?.DisplayName} убрал всю технику ({vehicles.Length})" );
 	}
 
 	[Rpc.Host]

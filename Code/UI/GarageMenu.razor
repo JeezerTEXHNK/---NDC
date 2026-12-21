@@ -1,0 +1,127 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace MilitaryRP
+
+<root class="@(IsOpen ? "open" : "")">
+    @if ( IsOpen )
+    {
+        var garage = Garage.Find( GameMenus.GarageId.Value );
+        var soldier = Soldier.Local;
+        var own = Garage.OwnedBy( soldier );
+        var id = garage.GameObject.Id;
+
+        <div class="window">
+            <div class="header">
+                <div class="title"><i>garage</i>@garage.Title</div>
+                <div class="who">@($"{soldier.NumberText} {soldier.Nick} — {soldier.DisplayTitle}")</div>
+            </div>
+
+            <div class="weapons">
+                @foreach ( var def in garage.Offered )
+                {
+                    var access = VehicleCatalog.CheckAccess( soldier, def );
+                    var vehicleId = def.Id;
+
+                    <div class="weapon @(access is not null ? "locked" : "")">
+                        <div class="slot"><i>@(def.Gun is not null ? "shield" : def.Support is not null ? "build" : "directions_car")</i></div>
+                        <div class="info">
+                            <div class="name">@def.Name</div>
+                            <div class="stats">@def.Description</div>
+                            <div class="stats">@Stats( def )</div>
+                            @if ( access is not null )
+                            {
+                                <div class="reason">@(access + RequirementText( def ))</div>
+                            }
+                        </div>
+                        <div class="buttons">
+                            @if ( access is null )
+                            {
+                                <div class="btn" onclick=@(() => Garage.RequestSpawn( id, vehicleId ))>Взять</div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="footer">
+                <div class="btn" onclick=@(() => Garage.RequestService( id ))><i>build</i>Обслужить технику рядом</div>
+                @if ( own.IsValid() )
+                {
+                    <div class="btn secondary" onclick=@(() => Garage.RequestReturn( id ))><i>assignment_return</i>@($"Вернуть: {own.Title}")</div>
+                }
+                <div class="spacer"></div>
+                <div class="btn secondary" onclick=@Close><i>close</i>Закрыть (E / Esc)</div>
+            </div>
+        </div>
+    }
+</root>
+
+@code
+{
+    bool IsOpen
+    {
+        get
+        {
+            if ( GameMenus.GarageId is not { } id ) return false;
+            return Garage.Find( id ).IsValid() && Soldier.Local.IsValid();
+        }
+    }
+
+    static string Stats( VehicleDefinition def )
+    {
+        var armor = def.BulletDamage <= 0 ? "пули не берут" : "без брони";
+        var gun = def.Gun is null ? "" : $" · {def.Gun.Name.ToLower()}: {def.Gun.Shells} снарядов";
+        return $"до {def.MaxSpeed:0} км/ч · прочность {def.Health:0} · {armor}{gun} · занято {Garage.ActiveCount( def.Id )} из {def.MaxActive}";
+    }
+
+    static string RequirementText( VehicleDefinition def )
+    {
+        if ( string.IsNullOrEmpty( def.MinRank ) ) return "";
+
+        var rank = UnitCatalog.GetRank( Soldier.Local?.Unit, def.MinRank );
+        return rank is null ? "" : $" (от звания «{rank.Name}»)";
+    }
+
+    void Close()
+    {
+        GameMenus.CloseGarage();
+        StateHasChanged();
+    }
+
+    protected override void OnUpdate()
+    {
+        if ( GameMenus.GarageId is not { } id ) return;
+
+        var garage = Garage.Find( id );
+        var soldier = Soldier.Local;
+        if ( !garage.IsValid() || !soldier.IsValid()
+             || soldier.GetComponent<SoldierHealth>() is { IsDead: true }
+             || soldier.IsRestrained
+             || soldier.WorldPosition.Distance( garage.WorldPosition ) > Garage.MaxUseDistance )
+        {
+            GameMenus.CloseGarage();
+        }
+    }
+
+    protected override int BuildHash()
+    {
+        var hash = new HashCode();
+        hash.Add( GameMenus.GarageId );
+        if ( !IsOpen ) return hash.ToHashCode();
+
+        var soldier = Soldier.Local;
+        hash.Add( soldier.UnitId );
+        hash.Add( soldier.ServiceId );
+        hash.Add( soldier.RankId );
+
+        foreach ( var vehicle in Vehicle.All )
+        {
+            hash.Add( vehicle.VehicleId );
+            hash.Add( vehicle.OwnerNumber );
+            hash.Add( vehicle.IsWrecked );
+        }
+
+        return hash.ToHashCode();
+    }
+}

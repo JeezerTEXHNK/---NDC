@@ -291,6 +291,9 @@ public sealed class Soldier : Component
 	[Rpc.Owner]
 	public void TeleportTo( Vector3 position, Rotation rotation )
 	{
+		// Out of the vehicle first, or it would carry him along.
+		if ( VehicleSeat.Of( this ).IsValid() ) GameObject.SetParent( null, true );
+
 		WorldPosition = position;
 		WorldRotation = rotation;
 

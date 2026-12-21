@@ -24,6 +24,9 @@
     { "Id": "plant_3", "Text": "Установить {0} зарядов C4 или растяжек", "Type": "plant", "Amount": 3, "Xp": 200, "Money": 250, "Units": [ "assault104", "sof_shadow", "recon41" ], "Weight": 0.7 },
     { "Id": "rocket_3", "Text": "Выпустить {0} ракет из РПГ", "Type": "rocket", "Amount": 3, "Xp": 200, "Money": 250, "Units": [ "motor501", "assault104", "vehicle_regiment" ], "Weight": 0.5 },
     { "Id": "kill_5", "Text": "Уничтожить {0} противников (ОПФОР)", "Type": "kill", "Amount": 5, "Xp": 300, "Money": 400, "ExcludeUnits": [ "conscript", "training_center", "opfor" ], "MinLevel": 3, "Weight": 0.6 },
-    { "Id": "kill_opfor_5", "Text": "Уничтожить {0} военнослужащих армии", "Type": "kill", "Amount": 5, "Xp": 300, "Money": 400, "Units": [ "opfor" ], "Weight": 2 }
+    { "Id": "kill_opfor_5", "Text": "Уничтожить {0} военнослужащих армии", "Type": "kill", "Amount": 5, "Xp": 300, "Money": 400, "Units": [ "opfor" ], "Weight": 2 },
+    {"Id": "drive_3000", "Text": "Проехать за рулём {0} м", "Type": "drive", "Amount": 3000, "Xp": 200, "Money": 250, "Units": ["vehicle_regiment", "motor501", "hq"]},
+    {"Id": "repair_600", "Text": "Отремонтировать технику на {0} прочности", "Type": "repair", "Amount": 600, "Xp": 300, "Money": 400, "Units": ["vehicle_regiment"]},
+    {"Id": "destroy_1", "Text": "Уничтожить вражескую технику: {0}", "Type": "destroy", "Amount": 1, "Xp": 400, "Money": 500, "Units": ["assault104", "motor501", "opfor"], "MinLevel": 5, "Weight": 0.5}
   ]
 }

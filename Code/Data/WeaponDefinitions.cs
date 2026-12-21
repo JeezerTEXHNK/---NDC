@@ -62,7 +62,8 @@ public sealed class WeaponDefinition
 	/// "ammo_pack" (ЛКМ refills the ammo of the soldier you look at), "handcuffs" (ЛКМ cuff, ПКМ uncuff),
 	/// "grenades" (ЛКМ throw, ПКМ short throw, R next type; counts in <see cref="Grenades"/>),
 	/// "c4" (ЛКМ plant, ПКМ detonate all), "tripwire" (ЛКМ set up, ПКМ remove your own),
-	/// "binoculars" (ПКМ zoom, ЛКМ mark the target for the unit).
+	/// "binoculars" (ПКМ zoom, ЛКМ mark the target for the unit),
+	/// "repair_kit" (ЛКМ on a vehicle: fixes a broken part or adds Amount of health).
 	/// For equipment ClipSize is the number of uses (0 = unlimited), refilled at the armory.
 	/// </summary>
 	public string Kind { get; set; }
@@ -188,6 +189,11 @@ public sealed class WeaponDefinition
 	/// Units allowed to take this weapon. Empty = every unit.
 	/// </summary>
 	public List<string> Units { get; set; } = new();
+
+	/// <summary>
+	/// Only for these services, in units that have services ("engineers"). Empty = every service.
+	/// </summary>
+	public List<string> Services { get; set; } = new();
 
 	/// <summary>
 	/// Lowest rank allowed (on the soldier's own rank ladder). Empty = any rank.

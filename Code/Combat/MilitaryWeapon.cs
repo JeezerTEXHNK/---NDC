@@ -311,8 +311,14 @@ public sealed partial class MilitaryWeapon : BaseCombatWeapon
 	/// </summary>
 	public int UsesLeft => IsEquipment && UsesAmmo ? Clip1 : -1;
 
+	/// <summary>
+	/// Sitting inside a vehicle: no shooting. Open seats (the back of a pickup) are fine.
+	/// </summary>
+	bool IsInsideVehicle => VehicleSeat.Of( HolderSoldier ) is { AllowWeapons: false };
+
 	public override bool CanPrimaryAttack()
 	{
+		if ( IsInsideVehicle ) return false;
 		if ( HolderHealth is { IsDead: true } ) return false;
 		if ( HolderSoldier is { IsRestrained: true } ) return false;
 		return base.CanPrimaryAttack();
@@ -320,6 +326,7 @@ public sealed partial class MilitaryWeapon : BaseCombatWeapon
 
 	public override bool CanSecondaryAttack()
 	{
+		if ( IsInsideVehicle ) return false;
 		if ( !IsEquipment ) return base.CanSecondaryAttack();
 		if ( HolderHealth is { IsDead: true } ) return false;
 		if ( HolderSoldier is { IsRestrained: true } ) return false;
@@ -359,6 +366,7 @@ public sealed partial class MilitaryWeapon : BaseCombatWeapon
 			case Equipment.C4:
 			case Equipment.Tripwire: PlaceCharge(); break;
 			case Equipment.Binoculars: MarkTarget(); break;
+			case Equipment.RepairKit: RepairVehicle(); break;
 			default: UseEquipment( false ); break;
 		}
 	}
@@ -373,6 +381,7 @@ public sealed partial class MilitaryWeapon : BaseCombatWeapon
 			case Equipment.C4: RequestDetonate(); break;
 			case Equipment.Tripwire: RequestRemovePlaced(); break;
 			case Equipment.Binoculars: break;
+			case Equipment.RepairKit: break;
 			default: UseEquipment( true ); break;
 		}
 	}
@@ -419,6 +428,50 @@ public sealed partial class MilitaryWeapon : BaseCombatWeapon
 			.Run();
 
 		return tr.Hit ? tr.GameObject?.Root?.GetComponent<Soldier>() : null;
+	}
+
+	/// <summary>
+	/// Owning client: the repair kit works on the vehicle under the crosshair.
+	/// </summary>
+	void RepairVehicle()
+	{
+		var range = Definition?.UseRange ?? 120f;
+		var tr = Scene.Trace.Ray( AimRay, range )
+			.IgnoreGameObjectHierarchy( Holder?.GameObject ?? GameObject )
+			.WithoutTags( "trigger", "playerclip" )
+			.Radius( 6 )
+			.Run();
+
+		var vehicle = tr.Hit ? tr.GameObject?.GetComponentInParent<Vehicle>() : null;
+		if ( !vehicle.IsValid() )
+		{
+			Notify.Local( "Наведитесь на технику рядом" );
+			return;
+		}
+
+		RequestRepair( vehicle );
+	}
+
+	[Rpc.Host]
+	void RequestRepair( Vehicle vehicle )
+	{
+		if ( Rpc.Caller != Network.Owner || Kind != Equipment.RepairKit ) return;
+		if ( _sinceHostUse < PrimaryDelay * 0.7f ) return;
+		_sinceHostUse = 0;
+
+		var user = HolderSoldier;
+		if ( !user.IsValid() || HolderHealth is { IsDead: true } || user.IsRestrained ) return;
+		if ( !vehicle.IsValid() || (UsesAmmo && Clip1 <= 0) ) return;
+
+		// Measured to the middle of the vehicle, so allow for its length.
+		if ( vehicle.WorldPosition.Distance( user.WorldPosition ) > Definition.UseRange + 220f )
+		{
+			Notify.Send( Rpc.Caller, "Слишком далеко" );
+			return;
+		}
+
+		if ( vehicle.RepairWithKit( user, Definition.Amount ) && UsesAmmo )
+			Clip1 = Math.Max( 0, Clip1 - 1 );
 	}
 
 	TimeSince _sinceHostUse = 10;

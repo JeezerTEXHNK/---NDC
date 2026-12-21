@@ -33,6 +33,18 @@ public sealed class SoldierControls : Component
 		// Typing digits or scrolling a list in a menu shouldn't switch weapons.
 		if ( GameMenus.AnyOpen ) return;
 
+		// Inside a vehicle the weapon is put away and the digits pick seats (VehicleControls).
+		if ( VehicleSeat.Of( soldier ) is { AllowWeapons: false } )
+		{
+			if ( inventory.ActiveItem.IsValid() && _sinceHolster > 0.3f )
+			{
+				_sinceHolster = 0;
+				inventory.Switch( null, allowHolster: true );
+			}
+
+			return;
+		}
+
 		// Handcuffed or in the cell: hands are busy.
 		if ( soldier.IsValid() && soldier.IsRestrained ) return;
 
@@ -61,6 +73,8 @@ public sealed class SoldierControls : Component
 		if ( Input.Pressed( "SlotNext" ) || wheel < 0 ) Cycle( inventory, +1 );
 		else if ( Input.Pressed( "SlotPrev" ) || wheel > 0 ) Cycle( inventory, -1 );
 	}
+
+	RealTimeSince _sinceHolster = 10;
 
 	float _walkSpeed = -1;
 	float _runSpeed;
@@ -123,7 +137,7 @@ public sealed class SoldierControls : Component
 
 		var delta = Time.Delta;
 		var speed = controller.Velocity.WithZ( 0 ).Length;
-		var busy = GameMenus.AnyOpen;
+		var busy = GameMenus.AnyOpen || VehicleSeat.Of( soldier ).IsValid();
 
 		var running = !busy && !Exhausted && Input.Down( "Run" ) && controller.IsOnGround && speed > _walkSpeed + 15f;
 		if ( running )
@@ -206,7 +220,7 @@ public sealed class SoldierControls : Component
 		var controller = GetComponent<PlayerController>();
 		if ( !camera.IsValid() || !controller.IsValid() ) return;
 
-		var hide = dead || controller.ThirdPerson || Spectator.Number != 0;
+		var hide = dead || controller.ThirdPerson || VehicleSeat.Of( GetComponent<Soldier>() ) is { AllowWeapons: false } || Spectator.Number != 0;
 		if ( hide ) camera.RenderExcludeTags.Add( "firstperson" );
 		else camera.RenderExcludeTags.Remove( "firstperson" );
 	}

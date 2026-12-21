@@ -1,0 +1,13 @@
+{
+  "guid": "1e60da36-31ff-4173-a3c7-da9714a3c013",
+  "loop": false,
+  "start": 0,
+  "end": 0,
+  "forceMono": false,
+  "trimSilence": false,
+  "normalize": false,
+  "gain": 0,
+  "rate": 0,
+  "compress": true,
+  "bitrate": 128
+}
