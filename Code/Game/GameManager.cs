@@ -248,6 +248,8 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		player.GetOrAddComponent<SoldierControls>();
 		player.GetOrAddComponent<VehicleControls>();
 		player.GetOrAddComponent<Parachute>();
+		player.GetOrAddComponent<SoldierRadio>();
+		player.GetOrAddComponent<SoldierVoice>();
 		soldier.ApplyRecord( record );
 
 		player.NetworkSpawn( channel );

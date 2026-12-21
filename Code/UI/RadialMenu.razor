@@ -70,6 +70,16 @@
         result["unit"] = new Group( "Подразделение", "groups",
             config.Reports.Select( ( report, i ) => new Item( report.Text, report.Icon ?? "flag", () => Comms.RequestReport( i, Comms.AimPoint() ) ) ).ToList() );
 
+        if ( SoldierRadio.Local is { } radio )
+        {
+            var current = radio.Current;
+            var channels = radio.Available
+                .Select( x => new Item( x == current && radio.IsOn ? $"✓ {x.TitleFor( me )}" : x.TitleFor( me ), x.Icon ?? "radio", () => radio.Select( x.Id ) ) )
+                .ToList();
+            channels.Add( new Item( radio.IsOn ? "Выключить рацию" : "Включить рацию", "power_settings_new", () => radio.Toggle() ) );
+            result["radio"] = new Group( "Рация", "radio", channels );
+        }
+
         var self = new List<Item>
         {
             new( "Показать военный билет", "badge", ShowCard ),
@@ -192,6 +202,14 @@
         {
             hash.Add( me.RankId );
             hash.Add( me.StaffGroup );
+            hash.Add( me.UnitId );
+            hash.Add( me.ServiceId );
+        }
+
+        if ( SoldierRadio.Local is { } radio )
+        {
+            hash.Add( radio.ChannelId );
+            hash.Add( radio.IsOn );
         }
 
         return hash.ToHashCode();

@@ -8,7 +8,7 @@ namespace MilitaryRP;
 ///   text          — nearby (LocalRadius)
 ///   /w, /y        — whisper / yell (smaller / larger radius)
 ///   /me, /do, /try, /roll — RP actions nearby
-///   /r            — unit radio
+///   /r            — radio, on the channel the sender has selected
 ///   /ooc or //    — out of character, everyone
 ///   /pm N text    — private message
 ///   /a            — to the administration
@@ -28,7 +28,7 @@ public static class ChatSystem
 	{
 		"Чат: текст — рядом; /w — шёпот; /y — крик",
 		"/me действие · /do описание · /try попытка · /roll [N] — кубик",
-		"/r — рация подразделения · /ooc или // — общий OOC-чат",
+		"/r — рация, на выбранном канале · /ooc или // — общий OOC-чат",
 		"/pm номер текст — личное сообщение · /a — администрации",
 		"Администрация: /ess текст — объявление штаба всем",
 	};
@@ -189,10 +189,18 @@ public static class ChatSystem
 
 	static void Radio( Soldier sender, string text )
 	{
-		var unit = sender.Unit;
-		var members = Soldier.All.Where( x => x.UnitId == sender.UnitId );
+		var radio = sender.GetComponent<SoldierRadio>();
+		if ( !radio.IsValid() ) return;
+
+		if ( radio.Refusal( voice: false ) is { } reason )
+		{
+			Notify.Send( sender.OwnerConnection, reason );
+			return;
+		}
+
+		var hearers = SoldierRadio.All.Where( x => x == radio || x.Hears( radio ) ).Select( x => x.Soldier );
 		var rank = sender.Rank?.Name ?? "";
-		Deliver( Connections( members ), $"[Рация {unit?.ShortName ?? unit?.Name ?? "—"}] {rank} {sender.Nick}: {text}", SteamOf( sender ) );
+		Deliver( Connections( hearers ), $"[Рация {radio.Current.TitleFor( sender )}] {rank} {sender.Nick}: {text}", SteamOf( sender ) );
 	}
 
 	static void Ooc( Soldier sender, string text )

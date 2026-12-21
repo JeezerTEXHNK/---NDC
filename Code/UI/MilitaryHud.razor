@@ -162,6 +162,29 @@
             }
         }
 
+        @if ( SoldierRadio.Local is { } radio )
+        {
+            <div class="comms">
+                @foreach ( var other in Speakers() )
+                {
+                    <div class="speaker @(other.Voice.IsRadio ? "radio" : "")">
+                        <i>@(other.Voice.IsRadio ? "radio" : "volume_up")</i>
+                        <span>@SpeakerText( other )</span>
+                    </div>
+                }
+                @if ( !dead )
+                {
+                    <div class="radio-panel @RadioClass( radio )">
+                        <i>@(radio.VoiceMuted ? "mic_off" : radio.Transmitting ? "sensors" : "radio")</i>
+                        <div class="radio-info">
+                            <div class="radio-channel">@RadioTitle( radio )</div>
+                            <div class="radio-hint">@RadioHint( radio )</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
         @if ( !dead && controller.IsValid() && controller.Tooltips.Count > 0 )
         {
             var tip = controller.Tooltips[0];
@@ -273,6 +296,50 @@
         var heading = Heading();
         var dir = Directions[(int)MathF.Round( heading / 45f ) % 8];
         return $"{dir}  {heading:000}°";
+    }
+
+    const int MaxSpeakers = 5;
+
+    /// <summary>
+    /// Who is heard right now: the radio first, then people nearby.
+    /// </summary>
+    static List<SoldierRadio> Speakers()
+    {
+        var me = SoldierRadio.Local;
+        return SoldierRadio.All
+            .Where( x => x != me && x.Soldier.IsValid() && x.Voice is { IsSpeaking: true } )
+            .OrderByDescending( x => x.Voice.IsRadio )
+            .ThenBy( x => x.Soldier.CharacterNumber )
+            .Take( MaxSpeakers )
+            .ToList();
+    }
+
+    static string SpeakerText( SoldierRadio speaker )
+    {
+        var soldier = speaker.Soldier;
+        if ( !speaker.Voice.IsRadio ) return $"{soldier.NumberText} {soldier.Nick}";
+        return $"{speaker.Current?.TitleFor( soldier )}: {soldier.Rank?.Name} {soldier.Nick}";
+    }
+
+    static string RadioClass( SoldierRadio radio )
+    {
+        if ( radio.Transmitting ) return "on-air";
+        return radio.Works && !radio.VoiceMuted ? "" : "off";
+    }
+
+    static string RadioTitle( SoldierRadio radio )
+    {
+        var channel = radio.Current;
+        if ( !radio.Works || channel is null ) return "Рация недоступна";
+        return $"{channel.TitleFor( radio.Soldier )} · {channel.FrequencyFor( radio.Soldier )}";
+    }
+
+    static string RadioHint( SoldierRadio radio )
+    {
+        if ( radio.VoiceMuted ) return "Микрофон отключён администрацией";
+        if ( !radio.IsOn ) return "Выключена: Q → Рация";
+        if ( !radio.Works ) return "Руки заняты";
+        return radio.Transmitting ? "ВЫ В ЭФИРЕ" : "G — говорить, H — канал, V — голос рядом";
     }
 
     static float XpPercent( Soldier soldier )
@@ -481,6 +548,21 @@
                 hash.Add( military.IsZoomed );
                 if ( military.IsZoomed ) hash.Add( RealTime.Now );
                 if ( military.Kind is Equipment.C4 or Equipment.Tripwire ) hash.Add( military.PlacedCount() );
+            }
+        }
+
+        if ( SoldierRadio.Local is { } radio )
+        {
+            hash.Add( radio.Current?.Id );
+            hash.Add( radio.Works );
+            hash.Add( radio.IsOn );
+            hash.Add( radio.Transmitting );
+            hash.Add( radio.VoiceMuted );
+
+            foreach ( var speaker in Speakers() )
+            {
+                hash.Add( speaker.Soldier.CharacterNumber );
+                hash.Add( speaker.Voice.IsRadio );
             }
         }
 

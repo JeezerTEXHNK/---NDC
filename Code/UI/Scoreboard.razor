@@ -56,6 +56,10 @@
                                     {
                                         <i class="muted">volume_off</i>
                                     }
+                                    @if ( s.GetComponent<SoldierRadio>() is { VoiceMuted: true } )
+                                    {
+                                        <i class="muted">mic_off</i>
+                                    }
                                 </span>
                                 <span class="ping">@(s.IsBot ? "бот" : PingText( connection ))</span>
                             </div>
@@ -220,6 +224,14 @@
                                     <div class="btn" onclick=@(() => AdminCommands.RequestGoto( n ))><i>login</i>Телепорт к нему</div>
                                     <div class="btn" onclick=@(() => AdminCommands.RequestBring( n ))><i>call_received</i>Призвать</div>
                                     <div class="btn" onclick=@(() => Spectator.Start( n ))><i>visibility</i>Следить</div>
+                                    @if ( target.GetComponent<SoldierRadio>() is { VoiceMuted: true } )
+                                    {
+                                        <div class="btn" onclick=@(() => AdminCommands.RequestMute( n, 0 ))><i>mic</i>Вернуть микрофон</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="btn" onclick=@(() => AdminCommands.RequestMute( n, 600 ))><i>mic_off</i>Без микрофона 10 мин</div>
+                                    }
                                 }
                                 <div class="btn" onclick=@(() => AdminCommands.RequestReturn( n ))><i>undo</i>Вернуть</div>
                                 <div class="btn" onclick=@(() => AdminCommands.RequestRespawn( n ))><i>restart_alt</i>Респавн</div>
@@ -528,6 +540,7 @@
             hash.Add( s.IsWanted );
             hash.Add( s.ArrestSecondsLeft );
             hash.Add( s.GetComponent<SoldierHealth>()?.IsDead );
+            hash.Add( s.GetComponent<SoldierRadio>()?.VoiceMuted );
 
             var connection = s.OwnerConnection;
             if ( connection is not null )
