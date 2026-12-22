@@ -1,12 +1,12 @@
 {
   "UI": false,
-  "Volume": "0.9",
+  "Volume": "0.5",
   "Pitch": "0.55 0.62",
   "Decibels": 70,
   "SelectionMode": "Random",
   "Sounds": [
-    "weapons/shotgun/sounds/shotgun1_shoot1.vsnd",
-    "weapons/shotgun/sounds/shotgun1_shoot2.vsnd"
+    "sounds/effects/explosion/explosion_small01.vsnd",
+    "sounds/effects/explosion/explosion_small02.vsnd"
   ],
   "OcclusionEnabled": true,
   "Occlusion": true,

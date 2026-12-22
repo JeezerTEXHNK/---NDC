@@ -375,6 +375,7 @@ public sealed partial class MilitaryWeapon
 		if ( !HasPrimaryAmmo() ) return;
 
 		ShootEffects();
+		AddRecoil();
 
 		var ray = AimRay;
 		RequestRocket( ray.Position + ray.Forward * 30f, ray.Forward );
@@ -415,17 +416,20 @@ public sealed partial class MilitaryWeapon
 
 		IsZoomed = Kind == Equipment.Binoculars && Input.Down( "attack2" ) && !GameMenus.AnyOpen;
 
+		UpdateAiming();
 		base.OnControl();
 	}
 
 	protected override void OnHolstered()
 	{
 		IsZoomed = false;
+		StopAiming();
 		base.OnHolstered();
 	}
 
 	protected override void ModifyCamera( CameraComponent camera, ref CameraView view )
 	{
+		AimCamera( ref view );
 		if ( !IsZoomed ) return;
 
 		var fov = Definition?.Amount ?? 0;

@@ -321,8 +321,55 @@ public static class AdminCommands
 			return;
 		}
 
-		var record = target.Record;
 		var before = target.ToString();
+		Transfer( target, unit, rank, service );
+
+		Audit( caller, $"{caller?.DisplayName} изменил: {before} → {target}" );
+
+		var targetConnection = target.OwnerConnection;
+		if ( targetConnection is not null && targetConnection != caller )
+			Notify.Send( targetConnection, $"Вы назначены: {target.DisplayTitle}" );
+	}
+
+	/// <summary>
+	/// Why this conscript can't join the unit by himself, or null. Same answer on the client and the host.
+	/// </summary>
+	public static string CheckEnlist( Soldier soldier, UnitDefinition unit )
+	{
+		if ( unit is not { SelfEnlist: true } || !soldier.IsValid() || soldier.Unit is not { IsDefault: true } ) return "Набирают офицеры";
+		if ( soldier.IsRestrained ) return "Сейчас нельзя";
+		if ( soldier.CharacterLevel < unit.RequiredLevel ) return $"Нужен уровень {unit.RequiredLevel}";
+		if ( unit.MaxMembers > 0 && Soldier.All.Count( x => x.UnitId == unit.Id ) >= unit.MaxMembers ) return "Мест нет";
+		return Soldier.All.Any( x => !x.IsBot && x.UnitId == unit.Id && x.IsOfficer ) ? "Офицер в сети: обратитесь к нему" : null;
+	}
+
+	/// <summary>
+	/// A conscript joins a unit that has no officers online.
+	/// </summary>
+	[Rpc.Host]
+	public static void RequestEnlist( string unitId )
+	{
+		var soldier = Soldier.FindByConnection( Rpc.Caller );
+		var unit = UnitCatalog.GetUnit( unitId );
+		if ( soldier?.Record is null ) return;
+
+		if ( CheckEnlist( soldier, unit ) is { } error )
+		{
+			Reply( Rpc.Caller, error );
+			return;
+		}
+
+		Transfer( soldier, unit, UnitCatalog.GetStartRank( unit ), unit.HasServices ? unit.Services[0] : null );
+		Notify.Send( Rpc.Caller, $"Вы зачислены: {soldier.DisplayTitle}. Оружие — в оружейной" );
+		Log.Info( $"[MilitaryRP] {soldier} записался сам" );
+	}
+
+	/// <summary>
+	/// Host: puts the soldier into the unit without any checks and saves him.
+	/// </summary>
+	static void Transfer( Soldier target, UnitDefinition unit, RankDefinition rank, ServiceDefinition service )
+	{
+		var record = target.Record;
 
 		// A position belongs to a unit: it doesn't survive a transfer.
 		if ( record.UnitId != unit.Id || record.ServiceId != service?.Id )
@@ -340,12 +387,6 @@ public static class AdminCommands
 		Loadout.StripForbidden( target );
 		if ( target.GetComponent<SoldierHealth>() is not { IsDead: true } )
 			Loadout.GiveSpawnLoadout( target );
-
-		Audit( caller, $"{caller?.DisplayName} изменил: {before} → {target}" );
-
-		var targetConnection = target.OwnerConnection;
-		if ( targetConnection is not null && targetConnection != caller )
-			Notify.Send( targetConnection, $"Вы назначены: {target.DisplayTitle}" );
 	}
 
 	[Rpc.Host]
@@ -775,6 +816,46 @@ public static class AdminCommands
 			position = admin.WorldPosition + admin.WorldRotation.Forward * 80f;
 
 		SpawnBotFor( caller, unitId, position + Vector3.Up * 4f );
+	}
+
+	/// <summary>
+	/// Computer-controlled OPFOR soldiers where the event master is looking: they guard that place.
+	/// An empty type means a random mix.
+	/// </summary>
+	[Rpc.Host]
+	public static void RequestNpc( string typeId, int count, Vector3 position )
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsEventMaster( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+
+		var admin = Soldier.FindByConnection( caller );
+		if ( admin.IsValid() && position.Distance( admin.WorldPosition ) > 6000f ) { Reply( caller, "Слишком далеко" ); return; }
+
+		var placed = 0;
+		for ( var i = 0; i < Math.Clamp( count, 1, 10 ); i++ )
+		{
+			var type = string.IsNullOrEmpty( typeId ) ? NpcCatalog.Random() : NpcCatalog.Get( typeId );
+			var place = i == 0 ? position : Game.ActiveScene.NavMesh.GetRandomPoint( position, 200f ) ?? position;
+			if ( NpcSoldier.Spawn( type, place, Game.Random.Float( 0f, 360f ), NpcSoldier.Orders.Guard, position ) is not null ) placed++;
+		}
+
+		if ( placed == 0 ) { Reply( caller, $"Не получилось: уже {NpcSoldier.AliveCount} бойцов из {NpcCatalog.Config.MaxAlive}" ); return; }
+		Audit( caller, $"{caller?.DisplayName} поставил бойцов ОПФОР: {placed}" );
+	}
+
+	/// <summary>
+	/// Removes the NPC soldiers. During an operation the operation decides, so it has to be stopped first.
+	/// </summary>
+	[Rpc.Host]
+	public static void RequestClearNpcs()
+	{
+		var caller = Rpc.Caller;
+		if ( !AdminSystem.IsEventMaster( caller ) ) { Reply( caller, "Недостаточно прав" ); return; }
+		if ( Operation.Instance is { IsActive: true } ) { Reply( caller, "Идёт операция: сначала остановите её (F1 → Операции)" ); return; }
+
+		var npcs = NpcSoldier.All.ToArray();
+		foreach ( var npc in npcs ) GameManager.Instance?.RemoveBot( npc.Soldier );
+		Audit( caller, $"{caller?.DisplayName} убрал бойцов ОПФОР: {npcs.Length}" );
 	}
 
 	static void SpawnBotFor( Connection caller, string unitId, Vector3? position )

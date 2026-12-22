@@ -5,7 +5,7 @@
   "Decibels": 70,
   "SelectionMode": "Random",
   "Sounds": [
-    "weapons/rpg/sounds/rpg_shoot.vsnd"
+    "weapons/mp5/sounds/mp5_grenade_launcher_shoot.vsnd"
   ],
   "OcclusionEnabled": true,
   "Occlusion": true,

@@ -1,0 +1,28 @@
+{
+  "Enabled": true,
+  "MaxFuel": 3000,
+  "MaxAmmo": 3000,
+  "StartFuel": 1800,
+  "StartAmmo": 1800,
+  "LowShare": 0.2,
+
+  "TrickleFuelPerMinute": 8,
+  "TrickleAmmoPerMinute": 8,
+  "TrickleUpTo": 0.3,
+
+  "MinFuelShare": 0.1,
+
+  "WeaponCosts": {
+    "firearm": 3,
+    "launcher": 20,
+    "grenades": 8,
+    "c4": 12,
+    "tripwire": 8,
+    "ammo_pack": 10
+  },
+
+  "LoadPerSecond": 40,
+  "UnloadPerSecond": 40,
+  "XpPer100": 15,
+  "MoneyPer100": 20
+}

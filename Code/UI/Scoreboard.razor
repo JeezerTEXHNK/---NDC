@@ -6,7 +6,7 @@
 <root class="@(GameMenus.ScoreboardOpen ? "open" : "")">
     @if ( GameMenus.ScoreboardOpen )
     {
-        var soldiers = Soldier.All.ToList();
+        var soldiers = Soldier.All.Where( x => !x.IsNpc ).ToList();
         var selected = Soldier.FindByNumber( GameMenus.SelectedNumber );
 
         <div class="board">
@@ -520,7 +520,7 @@
         hash.Add( _confirm );
         hash.Add( _section );
 
-        foreach ( var s in Soldier.All )
+        foreach ( var s in Soldier.All.Where( x => !x.IsNpc ) )
         {
             hash.Add( s.CharacterNumber );
             hash.Add( s.Nick );

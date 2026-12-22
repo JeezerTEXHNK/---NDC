@@ -45,6 +45,11 @@ public sealed class CombatSettings
 	/// Walking and running speed of a handcuffed soldier.
 	/// </summary>
 	public float CuffedSpeed { get; set; } = 70;
+
+	/// <summary>
+	/// Share of the walking speed left while aiming down the sights.
+	/// </summary>
+	public float AimWalkSpeed { get; set; } = 0.65f;
 }
 
 /// <summary>
@@ -172,6 +177,29 @@ public sealed class WeaponDefinition
 	public float Spread { get; set; } = 0.2f;
 	public float SpreadGrowth { get; set; } = 1.5f;
 	public float SpreadRecovery { get; set; } = 0.2f;
+
+	/// <summary>
+	/// ПКМ: how much the view is magnified (1 = this weapon can't be aimed), how long raising it takes,
+	/// and what share of the spread is left when aimed.
+	/// </summary>
+	public float AimZoom { get; set; } = 1.35f;
+	public float AimTime { get; set; } = 0.22f;
+	public float AimSpread { get; set; } = 0.35f;
+
+	/// <summary>
+	/// Optical scope: aiming shows a reticle over the whole screen instead of the gun.
+	/// </summary>
+	public bool Scope { get; set; }
+
+	/// <summary>
+	/// How far below the line of sight the gun sits when aimed (negative), 0 = measured from the model.
+	/// </summary>
+	public float AimHeight { get; set; }
+
+	/// <summary>
+	/// Degrees the view climbs per shot.
+	/// </summary>
+	public float Recoil { get; set; } = 0.6f;
 
 	public float ReloadTime { get; set; } = 2;
 

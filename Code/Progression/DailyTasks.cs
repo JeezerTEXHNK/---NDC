@@ -27,6 +27,8 @@ public static class DailyTasks
 		[Drive] = "Проехано за рулём, м",
 		[Fly] = "Пролётано за штурвалом, м",
 		[Destroy] = "Уничтожено вражеской техники",
+		[Operation] = "Выполнено операций",
+		[Supply] = "Привезено на базу, ед.",
 		[Report] = "Докладов по рации",
 		[Command] = "Отдано строевых команд",
 		[Gesture] = "Жестов",
@@ -46,6 +48,8 @@ public static class DailyTasks
 	public const string Drive = "drive";
 	public const string Fly = "fly";
 	public const string Destroy = "destroy";
+	public const string Operation = "operation";
+	public const string Supply = "supply";
 	public const string Report = "report";
 	public const string Command = "command";
 	public const string Gesture = "gesture";

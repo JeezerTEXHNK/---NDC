@@ -1,0 +1,163 @@
+{
+  "Uniforms": [
+    {
+      "Name": "Призывник",
+      "Units": [ "conscript" ],
+      "Items": [
+        "models/citizen_clothes/shirt/tshirt/tshirt.clothing",
+        "models/citizen_clothes/trousers/cargopants/cargo_pants_army.clothing",
+        "models/citizen_clothes/shoes/boots/army_boots.clothing"
+      ]
+    },
+    {
+      "Name": "Инструктор",
+      "Units": [ "training_center" ],
+      "Items": [
+        "models/citizen_clothes/shirt/army_shirt/army_shirt.clothing",
+        "models/citizen_clothes/trousers/cargopants/cargo_pants_army.clothing",
+        "models/citizen_clothes/shoes/boots/army_boots.clothing",
+        "models/citizen_clothes/hat/baseball_cap/baseball_cap_brown.clothing"
+      ]
+    },
+    {
+      "Name": "Разведчик",
+      "Units": [ "recon41" ],
+      "Items": [
+        "models/citizen_clothes/shirt/army_shirt/army_shirt.clothing",
+        "models/citizen_clothes/trousers/cargopants/brown_cargo_pants.clothing",
+        "models/citizen_clothes/shoes/boots/army_boots.clothing",
+        "models/citizen_clothes/vest/tactical_vest/models/tactical_vest_army.clothing",
+        "models/citizen_clothes/hat/baseball_cap/baseball_cap_brown.clothing",
+        "models/citizen_clothes/gloves/fingerless_gloves/fingerless_gloves.clothing"
+      ]
+    },
+    {
+      "Name": "Штурмовик",
+      "Units": [ "assault104" ],
+      "Items": [
+        "models/citizen_clothes/shirt/army_shirt/army_shirt.clothing",
+        "models/citizen_clothes/trousers/cargopants/cargo_pants_army.clothing",
+        "models/citizen_clothes/shoes/boots/black_boots.clothing",
+        "models/citizen_clothes/vest/tactical_vest/models/tactical_vest.clothing",
+        "models/citizen_clothes/hat/tactical_helmet/tactical_helmet_army.clothing",
+        "models/citizen_clothes/gloves/fingerless_gloves/fingerless_gloves.clothing"
+      ]
+    },
+    {
+      "Name": "Мотострелок",
+      "Units": [ "motor501" ],
+      "Items": [
+        "models/citizen_clothes/shirt/army_shirt/army_shirt.clothing",
+        "models/citizen_clothes/trousers/cargopants/cargo_pants_army.clothing",
+        "models/citizen_clothes/shoes/boots/army_boots.clothing",
+        "models/citizen_clothes/vest/tactical_vest/models/tactical_vest_army.clothing",
+        "models/citizen_clothes/hat/tactical_helmet/tactical_helmet_army.clothing"
+      ]
+    },
+    {
+      "Name": "Лётчик",
+      "Units": [ "vehicle_regiment" ],
+      "Services": [ "aviation" ],
+      "Items": [
+        "models/citizen_clothes/shirt/jumpsuit/blue_jumpsuit.clothing",
+        "models/citizen_clothes/shoes/boots/black_boots.clothing",
+        "models/citizen_clothes/hat/skater_helmet/skater_helmet_white.clothing",
+        "models/citizen_clothes/gloves/rubber_gloves/rubber_gloves_black.clothing"
+      ]
+    },
+    {
+      "Name": "Танкист",
+      "Units": [ "vehicle_regiment" ],
+      "Services": [ "tanks" ],
+      "Items": [
+        "models/citizen_clothes/shirt/army_shirt/army_shirt.clothing",
+        "models/citizen_clothes/trousers/cargopants/cargo_pants_army.clothing",
+        "models/citizen_clothes/shoes/boots/black_boots.clothing",
+        "models/citizen_clothes/hat/skater_helmet/skater_helmet.clothing",
+        "models/citizen_clothes/gloves/rubber_gloves/rubber_gloves_black.clothing"
+      ]
+    },
+    {
+      "Name": "Инженер",
+      "Units": [ "vehicle_regiment" ],
+      "Items": [
+        "models/citizen_clothes/shirt/army_shirt/army_shirt.clothing",
+        "models/citizen_clothes/trousers/cargopants/brown_cargo_pants.clothing",
+        "models/citizen_clothes/shoes/boots/army_boots.clothing",
+        "models/citizen_clothes/hat/skater_helmet/skater_helmet_camo.clothing",
+        "models/citizen_clothes/gloves/rubber_gloves/rubber_gloves.clothing"
+      ]
+    },
+    {
+      "Name": "Военная полиция",
+      "Units": [ "military_police" ],
+      "Items": [
+        "models/citizen_clothes/shirt/army_shirt/army_shirt.clothing",
+        "models/citizen_clothes/trousers/trackiebottoms/trackie_bottoms_black.clothing",
+        "models/citizen_clothes/shoes/boots/black_boots.clothing",
+        "models/citizen_clothes/vest/tactical_vest/models/tactical_vest.clothing",
+        "models/citizen_clothes/hat/tactical_helmet/tactical_helmet.clothing",
+        "models/citizen_clothes/gloves/fingerless_gloves/fingerless_gloves.clothing"
+      ]
+    },
+    {
+      "Name": "Медик",
+      "Units": [ "medical" ],
+      "Items": [
+        "models/citizen_clothes/shirt/army_shirt/army_shirt.clothing",
+        "models/citizen_clothes/trousers/cargopants/cargo_pants_army.clothing",
+        "models/citizen_clothes/shoes/boots/army_boots.clothing",
+        "models/citizen_clothes/hat/skater_helmet/skater_helmet_white.clothing",
+        "models/citizen_clothes/gloves/rubber_gloves/rubber_gloves.clothing"
+      ]
+    },
+    {
+      "Name": "Штаб",
+      "Units": [ "hq" ],
+      "Items": [
+        "models/citizen_clothes/shirt/army_shirt/army_shirt.clothing",
+        "models/citizen_clothes/trousers/smarttrousers/trousers.smart.clothing",
+        "models/citizen_clothes/shoes/boots/black_boots.clothing",
+        "models/citizen_clothes/hat/flatcap/flatcap.clothing"
+      ]
+    },
+    {
+      "Name": "Оператор ССО",
+      "Units": [ "sof_shadow" ],
+      "Items": [
+        "models/citizen_clothes/jacket/hoodie/hoodie_black.clothing",
+        "models/citizen_clothes/trousers/trackiebottoms/trackie_bottoms_black.clothing",
+        "models/citizen_clothes/shoes/boots/black_boots.clothing",
+        "models/citizen_clothes/vest/tactical_vest/models/tactical_vest.clothing",
+        "models/citizen_clothes/hat/tactical_helmet/tactical_helmet.clothing",
+        "models/citizen_clothes/gloves/rubber_gloves/rubber_gloves_black.clothing"
+      ]
+    },
+    {
+      "Name": "Полевой командир ОПФОР",
+      "Units": [ "opfor" ],
+      "MinRank": "commander",
+      "Items": [
+        "models/citizen_clothes/jacket/bomber_jacket/bomber_jacket.clothing",
+        "models/citizen_clothes/trousers/cargopants/brown_cargo_pants.clothing",
+        "models/citizen_clothes/shoes/boots/black_boots.clothing",
+        "models/citizen_clothes/hat/flatcap/flatcap.clothing",
+        "models/citizen_clothes/gloves/rubber_gloves/rubber_gloves_black.clothing"
+      ]
+    },
+    {
+      "Name": "Боец ОПФОР",
+      "Units": [ "opfor" ],
+      "Items": [
+        "models/citizen_clothes/jacket/hoodie/hoodie_black.clothing",
+        "models/citizen_clothes/trousers/jeans/jeans_black.clothing",
+        "models/citizen_clothes/shoes/boots/black_boots.clothing",
+        "models/citizen_clothes/hat/balaclava/balaclava.clothing",
+        "models/citizen_clothes/vest/tactical_vest/models/tactical_vest.clothing"
+      ]
+    }
+  ],
+
+  "OfficerHat": "models/citizen_clothes/hat/flatcap/flatcap.clothing",
+  "OfficerHatUnits": [ "training_center", "medical", "motor501", "military_police" ]
+}

@@ -338,6 +338,8 @@ $danger: #d9534f;
 	left: 24px;
 	flex-direction: column;
 
+	&.lowered { top: 190px; }
+
 	.notice
 	{
 		margin-bottom: 4px;
@@ -472,4 +474,98 @@ i
 	}
 
 	&.off { opacity: 0.6; border-right-color: rgba( 255, 255, 255, 0.3 ); i { color: #e8eadf; } }
+}
+
+// Optical scope: a round window in the middle, black around it.
+.scope
+{
+	z-index: -1;
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	flex-direction: row;
+
+	.scope-side { flex-grow: 1; height: 100%; background-color: #000; }
+
+	.scope-glass
+	{
+		position: relative;
+		height: 100%;
+		aspect-ratio: 1;
+		flex-shrink: 0;
+		background-image: radial-gradient( circle, rgba( 0, 0, 0, 0 ) 0%, rgba( 0, 0, 0, 0 ) 62%, #000 69%, #000 100% );
+	}
+
+	.scope-line-h { position: absolute; left: 0; top: 50%; width: 100%; height: 1px; background-color: #000c; }
+	.scope-line-v { position: absolute; top: 0; left: 50%; width: 1px; height: 100%; background-color: #000c; }
+
+	.scope-dot
+	{
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: 4px;
+		height: 4px;
+		border-radius: 2px;
+		transform: translate( -50% -50% );
+		background-color: #e0453f;
+	}
+
+	.scope-info { position: absolute; left: 56%; top: 56%; font-size: 16px; color: #d7e0a8; }
+}
+
+// Fuel and ammunition of the base.
+.stock
+{
+	position: absolute;
+	top: 16px;
+	left: 24px;
+	align-items: center;
+	padding: 4px 14px;
+	background-color: $panel;
+	border-radius: 4px;
+	font-size: 16px;
+
+	i { margin-left: 12px; margin-right: 4px; font-size: 18px; color: $accent; }
+	.stock-title { font-size: 13px; opacity: 0.7; }
+	.low { color: $danger; }
+}
+
+// The current operation: what to do and how it goes.
+.operation
+{
+	position: absolute;
+	top: 60px;
+	left: 24px;
+	width: 380px;
+	flex-direction: column;
+	padding: 10px 14px;
+	background-color: $panel;
+	border-left: 3px solid #c9a227;
+	border-radius: 2px;
+
+	.operation-head { align-items: center; }
+	i { font-size: 20px; margin-right: 8px; color: #c9a227; }
+	.operation-name { flex-grow: 1; font-size: 17px; }
+	.operation-time { font-size: 18px; color: #d8c27a; }
+	.operation-text { margin-top: 4px; font-size: 15px; }
+	.operation-info { margin-top: 4px; font-size: 13px; opacity: 0.75; }
+
+	.operation-bar
+	{
+		height: 8px;
+		margin-top: 6px;
+		background-color: rgba( 255, 255, 255, 0.12 );
+		border-radius: 3px;
+
+		.fill { height: 100%; background-color: $accent; border-radius: 3px; }
+		&.contested .fill { background-color: #f0a040; }
+	}
+}
+
+.marker.objective
+{
+	i { color: #c9a227; }
 }

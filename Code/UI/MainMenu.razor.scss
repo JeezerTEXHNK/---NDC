@@ -462,3 +462,11 @@ i
 		&.ok { color: $accent; }
 	}
 }
+
+// Buttons inside a row keep their size and never break a word.
+.unit-row .btn
+{
+	flex-shrink: 0;
+	margin-left: 12px;
+	white-space: nowrap;
+}

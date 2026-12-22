@@ -16,6 +16,10 @@
             <div class="header">
                 <div class="title"><i>inventory_2</i>@armory.Title</div>
                 <div class="who">@($"{soldier.NumberText} {soldier.Nick} — {soldier.DisplayTitle}")</div>
+                @if ( BaseSupplies.InUse )
+                {
+                    <div class="who">@($"На складе базы — топливо: {BaseSupplies.Instance.FuelShown}, боеприпасы: {BaseSupplies.Instance.AmmoShown}")</div>
+                }
             </div>
 
             @if ( unitError is not null )
@@ -144,6 +148,9 @@
         var hash = new HashCode();
         hash.Add( GameMenus.ArmoryId );
         if ( !IsOpen ) return hash.ToHashCode();
+
+        hash.Add( BaseSupplies.Instance?.FuelShown );
+        hash.Add( BaseSupplies.Instance?.AmmoShown );
 
         var soldier = Soldier.Local;
         hash.Add( soldier.UnitId );

@@ -150,6 +150,11 @@ public sealed class Soldier : Component
 	[Sync( SyncFlags.FromHost )] public bool IsBot { get; set; }
 
 	/// <summary>
+	/// A computer-controlled enemy (<see cref="NpcSoldier"/>): fights by himself, isn't listed among the players.
+	/// </summary>
+	[Sync( SyncFlags.FromHost )] public bool IsNpc { get; set; }
+
+	/// <summary>
 	/// Cuffed or arrested: no weapons, no armory.
 	/// </summary>
 	public bool IsRestrained => IsCuffed || IsArrested;

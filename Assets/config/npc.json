@@ -1,0 +1,36 @@
+{
+  "MaxAlive": 40,
+  "CorpseSeconds": 25,
+  "RewardShare": 0.4,
+
+  "VisionRange": 3600,
+  "VisionAngle": 130,
+  "HearingRange": 2600,
+  "AlertRange": 1200,
+  "LoseTargetSeconds": 12,
+
+  "ReactionMin": 0.5,
+  "ReactionMax": 1.1,
+  "AimErrorStart": 5.5,
+  "AimErrorBest": 1.3,
+  "AimSettleSeconds": 3.5,
+  "DamageShare": 0.55,
+
+  "BurstMin": 3,
+  "BurstMax": 6,
+  "RestMin": 0.5,
+  "RestMax": 1.4,
+
+  "WalkSpeed": 100,
+  "RunSpeed": 230,
+  "FightRange": 1700,
+
+  "Types": [
+    { "Id": "rifleman",   "Name": "Боец",            "Rank": "fighter",    "Health": 90,  "Weapons": [ "ak47", "ak47", "m16a2", "sks" ], "Weight": 6 },
+    { "Id": "smg",        "Name": "Автоматчик",      "Rank": "fighter",    "Health": 90,  "Weapons": [ "mp5" ], "Weight": 2 },
+    { "Id": "gunner",     "Name": "Пулемётчик",      "Rank": "fighter",    "Health": 120, "Weapons": [ "m249" ], "Weight": 1, "BurstScale": 2.5 },
+    { "Id": "grenadier",  "Name": "Гранатомётчик",   "Rank": "fighter",    "Health": 90,  "Weapons": [ "ak47" ], "Launcher": "rpg", "Rockets": 3, "Weight": 1 },
+    { "Id": "leader",     "Name": "Командир группы", "Rank": "squad_lead", "Health": 120, "Weapons": [ "ak47" ], "Weight": 1, "Skill": 1.25 },
+    { "Id": "commander",  "Name": "Полевой командир","Rank": "commander",  "Health": 260, "Weapons": [ "m249", "ak47" ], "Weight": 0, "Skill": 1.4 }
+  ]
+}

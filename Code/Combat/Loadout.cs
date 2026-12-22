@@ -65,15 +65,39 @@ public static class Loadout
 	}
 
 	/// <summary>
-	/// Armory: everything the soldier may carry, refilled. Returns the names of what was handed out.
+	/// Null-safe: does he lack this weapon, or some of its ammunition or uses?
 	/// </summary>
-	public static List<string> GiveArmoryLoadout( Soldier soldier, IReadOnlyCollection<string> onlyThese = null )
+	public static bool NeedsSupply( Soldier soldier, WeaponDefinition def )
+	{
+		var weapon = Weapons( soldier ).FirstOrDefault( x => x.WeaponId == def?.Id );
+		if ( !weapon.IsValid() ) return true;
+
+		if ( def.Kind == Equipment.Grenades )
+			return weapon.GrenadeStock().Sum( x => x.Count ) < (def.Grenades?.Values.Sum() ?? 0);
+
+		if ( weapon.UsesLeft >= 0 ) return weapon.UsesLeft < weapon.ClipMaxSize;
+
+		var ammo = weapon.PrimaryAmmoType;
+		return ammo is not null && InventoryOf( soldier ).GetAmmo( ammo ) < weapon.StartingAmmo;
+	}
+
+	/// <summary>
+	/// Armory: everything the soldier may carry, refilled. Returns the names of what was handed out.
+	/// <paramref name="pay"/> is asked before each weapon and may refuse it.
+	/// </summary>
+	public static List<string> GiveArmoryLoadout( Soldier soldier, IReadOnlyCollection<string> onlyThese = null, Func<WeaponDefinition, bool> pay = null )
 	{
 		var given = new List<string>();
 
 		foreach ( var def in WeaponCatalog.Allowed( soldier ) )
 		{
 			if ( onlyThese is { Count: > 0 } && !onlyThese.Contains( def.Id ) ) continue;
+
+			// The slot is taken by another weapon: nothing to pay for.
+			var owned = Weapons( soldier ).Any( x => x.WeaponId == def.Id );
+			if ( !owned && Weapons( soldier ).Any( x => x.Definition?.Slot == def.Slot ) ) continue;
+			if ( pay is not null && !pay( def ) ) continue;
+
 			if ( Give( soldier, def ) ) given.Add( def.Name );
 		}
 

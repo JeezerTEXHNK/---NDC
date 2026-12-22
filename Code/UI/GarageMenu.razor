@@ -15,6 +15,10 @@
             <div class="header">
                 <div class="title"><i>garage</i>@garage.Title</div>
                 <div class="who">@($"{soldier.NumberText} {soldier.Nick} — {soldier.DisplayTitle}")</div>
+                @if ( BaseSupplies.InUse )
+                {
+                    <div class="who">@($"На складе базы — топливо: {BaseSupplies.Instance.FuelShown}, боеприпасы: {BaseSupplies.Instance.AmmoShown}")</div>
+                }
             </div>
 
             <div class="weapons">
@@ -110,6 +114,9 @@
         var hash = new HashCode();
         hash.Add( GameMenus.GarageId );
         if ( !IsOpen ) return hash.ToHashCode();
+
+        hash.Add( BaseSupplies.Instance?.FuelShown );
+        hash.Add( BaseSupplies.Instance?.AmmoShown );
 
         var soldier = Soldier.Local;
         hash.Add( soldier.UnitId );

@@ -9,6 +9,7 @@ namespace MilitaryRP;
 ///   health  — + max health            regen   — + % regeneration speed
 ///   damage  — + % damage to players   head / torso / arms / legs — − % damage to that body part
 ///   stamina — + max stamina           spread  — − % spread of weapons issued from now on
+///   aim     — + % aiming speed        recoil  — − % recoil
 /// </summary>
 public static class Perks
 {

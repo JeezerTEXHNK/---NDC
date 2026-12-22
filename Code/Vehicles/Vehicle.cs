@@ -260,6 +260,7 @@ public sealed partial class Vehicle : Component, Component.IPressable, Component
 		if ( def.Gun is not null ) TickGun( def.Gun );
 		if ( def.Rockets is not null ) TickRockets( def.Rockets, driver, controls );
 		if ( def.Support is not null ) TickSupport( def.Support );
+		if ( def.Cargo > 0 ) TickCargo( def, driver );
 	}
 
 	void BurnFuel( VehicleDefinition def, VehicleControls controls )

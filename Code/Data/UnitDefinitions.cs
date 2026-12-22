@@ -69,6 +69,11 @@ public sealed class UnitDefinition
 	/// </summary>
 	public int MaxMembers { get; set; }
 
+	/// <summary>
+	/// A conscript may join by himself (F1 → Подразделения) while no officer of this unit is on the server.
+	/// </summary>
+	public bool SelfEnlist { get; set; }
+
 	public string RankLadder { get; set; } = "army";
 
 	/// <summary>

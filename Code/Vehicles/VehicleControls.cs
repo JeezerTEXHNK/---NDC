@@ -35,6 +35,27 @@ public sealed class VehicleControls : Component, ICameraModifier
 
 	bool IsLocalPlayer => !IsProxy && Soldier is { IsBot: false };
 
+	/// <summary>
+	/// Every machine: whoever sits has no body of his own to walk with, and the engine's walking code
+	/// fails every tick when it looks for one. So it's off until he gets out. The seat also switches his
+	/// body and colliders off and doesn't switch them back on, which would leave him unable to walk.
+	/// </summary>
+	protected override void OnFixedUpdate()
+	{
+		var walk = GetComponent<Sandbox.Movement.MoveModeWalk>( true );
+		if ( !walk.IsValid() ) return;
+
+		var onFoot = !GetComponentInParent<VehicleSeat>().IsValid();
+
+		if ( onFoot && GetComponent<PlayerController>() is { } controller )
+		{
+			if ( controller.Body.IsValid() && !controller.Body.Enabled ) controller.Body.Enabled = true;
+			if ( controller.ColliderObject.IsValid() && !controller.ColliderObject.Enabled ) controller.ColliderObject.Enabled = true;
+		}
+
+		if ( walk.Enabled != onFoot ) walk.Enabled = onFoot;
+	}
+
 	protected override void OnUpdate()
 	{
 		if ( !IsLocalPlayer ) return;

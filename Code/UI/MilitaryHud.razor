@@ -19,6 +19,47 @@
 
         <div class="compass">@CompassText()</div>
 
+        @if ( BaseSupplies.InUse && !soldier.IsOpfor )
+        {
+            var stock = BaseSupplies.Instance;
+            <div class="stock">
+                <span class="stock-title">База</span>
+                <i class="@(stock.FuelLow ? "low" : "")">local_gas_station</i>
+                <span class="stock-value @(stock.FuelLow ? "low" : "")">@stock.FuelShown</span>
+                <i class="@(stock.AmmoLow ? "low" : "")">inventory_2</i>
+                <span class="stock-value @(stock.AmmoLow ? "low" : "")">@stock.AmmoShown</span>
+            </div>
+        }
+
+        @if ( Operation.Instance is { IsActive: true } operation )
+        {
+            <div class="operation">
+                <div class="operation-head">
+                    <i>@(operation.Mode?.Icon ?? "flag")</i>
+                    <span class="operation-name">@(operation.Mode?.Name ?? "Операция")</span>
+                    <span class="operation-time">@OperationTime( operation )</span>
+                </div>
+                <div class="operation-text">@OperationText( operation, soldier )</div>
+                @if ( operation.Stage == Operation.Stages.Running && operation.Mode?.Kind != OperationMode.Elimination )
+                {
+                    <div class="operation-bar @(operation.Contested ? "contested" : "")">
+                        <div class="fill" style="width: @(operation.Progress)%;"></div>
+                    </div>
+                }
+                <div class="operation-info">@OperationInfo( operation )</div>
+            </div>
+
+            var target = TargetScreen( operation );
+            if ( target is not null )
+            {
+                <div class="marker objective" style="@target">
+                    <i>@(operation.Mode?.Icon ?? "flag")</i>
+                    <div class="marker-label">@operation.TargetTitle</div>
+                    <div class="marker-distance">@DistanceText( operation.TargetPosition )</div>
+                </div>
+            }
+        }
+
         <div class="identity">
             <div class="number">@soldier.NumberText</div>
             <div class="nick">@soldier.Nick</div>
@@ -121,6 +162,20 @@
             </div>
         }
 
+        @if ( !dead && weapon is MilitaryWeapon { IsScoped: true } scoped )
+        {
+            <div class="scope">
+                <div class="scope-side"></div>
+                <div class="scope-glass">
+                    <div class="scope-line-h"></div>
+                    <div class="scope-line-v"></div>
+                    <div class="scope-dot"></div>
+                    <div class="scope-info">@($"×{scoped.AimZoom:0.#}   {RangeText()}")</div>
+                </div>
+                <div class="scope-side"></div>
+            </div>
+        }
+
         @if ( !dead && soldier.GetComponent<Parachute>() is { } parachute && (parachute.CanOpen || parachute.IsOpen) )
         {
             <div class="vehicle">
@@ -142,6 +197,10 @@
                     <span class="vehicle-stat @(HealthShare( vehicle ) < 30 ? "low" : "")">@($"Прочность {HealthShare( vehicle )}%")</span>
                     <span class="vehicle-stat @(FuelShare( vehicle ) < 15 ? "low" : "")">@($"Топливо {FuelShare( vehicle )}%")</span>
                 </div>
+                @if ( vehicle.Definition is { Cargo: > 0 } hauler )
+                {
+                    <div class="vehicle-gun">@($"Груз: {vehicle.CargoShown} / {hauler.Cargo:0} · {CargoHint( vehicle )}")</div>
+                }
                 @if ( vehicle.Broken != 0 )
                 {
                     <div class="vehicle-broken">@($"Повреждено: {vehicle.BrokenText}")</div>
@@ -262,7 +321,7 @@
         </div>
     }
 
-    <div class="notices">
+    <div class="notices @(Operation.Instance is { IsActive: true } ? "lowered" : "")">
         @foreach ( var text in Notify.Recent )
         {
             <div class="notice">@text</div>
@@ -408,14 +467,64 @@
         return $"left: {x:0.##}%; top: {y:0.##}%; opacity: {fade:0.##};";
     }
 
-    string MarkerDistance( Comms.Marker marker )
+    string MarkerDistance( Comms.Marker marker ) => DistanceText( marker.Position );
+
+    string DistanceText( Vector3 position )
     {
         var camera = Scene.Camera;
         if ( !camera.IsValid() ) return "";
 
         // 1 unit ≈ 2.54 cm.
-        var meters = camera.WorldPosition.Distance( marker.Position ) * 0.0254f;
+        var meters = camera.WorldPosition.Distance( position ) * 0.0254f;
         return $"{meters:0} м";
+    }
+
+    string TargetScreen( Operation operation )
+    {
+        var camera = Scene.Camera;
+        if ( !camera.IsValid() ) return null;
+
+        var point = camera.PointToScreenNormal( operation.TargetPosition + Vector3.Up * 160f, out var behind );
+        if ( behind ) return null;
+
+        var x = Math.Clamp( point.x, 0.03f, 0.97f ) * 100f;
+        var y = Math.Clamp( point.y, 0.08f, 0.9f ) * 100f;
+        return $"left: {x:0.##}%; top: {y:0.##}%;";
+    }
+
+    static string OperationTime( Operation operation ) => $"{operation.SecondsLeft / 60}:{operation.SecondsLeft % 60:00}";
+
+    static string OperationText( Operation operation, Soldier soldier )
+    {
+        if ( soldier.IsOpfor ) return $"Не отдайте противнику: {operation.TargetTitle}";
+        return operation.Objective;
+    }
+
+    static string OperationInfo( Operation operation )
+    {
+        if ( operation.Stage == Operation.Stages.Preparing ) return "Подготовка: время до начала";
+
+        var enemies = $"Противник: {operation.EnemiesLeft}";
+        return operation.Mode?.Kind switch
+        {
+            OperationMode.Offensive => $"Взято точек: {operation.Step} из {operation.Steps} · {enemies}{(operation.Contested ? " · идёт бой за точку" : "")}",
+            OperationMode.Defense => $"{enemies} · захват базы: {operation.Progress}%",
+            _ => enemies
+        };
+    }
+
+    static string CargoHint( Vehicle vehicle )
+    {
+        var point = SupplyPoint.At( vehicle.WorldPosition );
+        if ( point is not null ) return point.Title;
+        var wanted = vehicle.Cargo > 0 ? SupplyPoint.PointKind.Unload : SupplyPoint.PointKind.Load;
+        var goal = SupplyPoint.All.FirstOrDefault( x => x.Kind == wanted );
+        if ( !goal.IsValid() ) return "";
+
+        var meters = goal.WorldPosition.Distance( vehicle.WorldPosition ) * 0.0254f;
+        var yaw = Rotation.LookAt( (goal.WorldPosition - vehicle.WorldPosition).WithZ( 0 ) ).Yaw();
+        var heading = (int)MathF.Round( (360f - yaw) % 360f ) % 360;
+        return $"{goal.Title}: {meters:0} м, курс {heading:000}°";
     }
 
     static int HealthShare( Vehicle vehicle )
@@ -487,6 +596,15 @@
         hash.Add( Comms.AnnouncementVisible );
         if ( markers > 0 ) hash.Add( RealTime.Now );
 
+        if ( BaseSupplies.Instance is { } stock )
+        {
+            hash.Add( stock.FuelShown );
+            hash.Add( stock.AmmoShown );
+        }
+
+        // The objective marker follows the camera too.
+        if ( Operation.Instance is { IsActive: true } ) hash.Add( RealTime.Now );
+
         // The flash fades and the binocular range follows the view every frame.
         if ( Explosives.FlashAmount > 0 ) hash.Add( RealTime.Now );
 
@@ -546,7 +664,8 @@
                 hash.Add( military.GrenadeCounts );
                 hash.Add( military.CurrentGrenade?.Id );
                 hash.Add( military.IsZoomed );
-                if ( military.IsZoomed ) hash.Add( RealTime.Now );
+                hash.Add( military.IsScoped );
+                if ( military.IsZoomed || military.IsScoped ) hash.Add( RealTime.Now );
                 if ( military.Kind is Equipment.C4 or Equipment.Tripwire ) hash.Add( military.PlacedCount() );
             }
         }
@@ -576,6 +695,7 @@
         {
             hash.Add( seat );
             hash.Add( vehicle.SpeedKmh );
+            hash.Add( vehicle.CargoShown );
             hash.Add( HealthShare( vehicle ) );
             hash.Add( FuelShare( vehicle ) );
             hash.Add( vehicle.Broken );

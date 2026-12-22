@@ -158,6 +158,21 @@ public sealed class Armory : Component, Component.IPressable
 		return soldier;
 	}
 
+	/// <summary>
+	/// Takes the weapon's price from the base's stock. OPFOR has its own supplies, and a full weapon costs nothing.
+	/// </summary>
+	static bool Pay( Soldier soldier, WeaponDefinition def )
+	{
+		var cost = SupplyCatalog.WeaponCost( def );
+		if ( cost <= 0 || soldier.IsOpfor || !Loadout.NeedsSupply( soldier, def ) ) return true;
+		if ( !BaseSupplies.HasAmmo( cost ) ) return false;
+
+		BaseSupplies.TakeAmmo( cost );
+		return true;
+	}
+
+	const string NoAmmoText = "На складе базы нет боеприпасов — нужен подвоз с тылового склада";
+
 	void Take( Connection caller, string weaponId )
 	{
 		var soldier = Validate( caller );
@@ -179,6 +194,12 @@ public sealed class Armory : Component, Component.IPressable
 
 		var had = Loadout.Weapons( soldier ).Any( x => x.WeaponId == def.Id );
 
+		if ( !Pay( soldier, def ) )
+		{
+			Notify.Send( caller, NoAmmoText );
+			return;
+		}
+
 		// Taking a rifle while holding another one swaps them: one weapon per slot.
 		if ( !Loadout.Give( soldier, def, replace: true ) )
 		{
@@ -195,9 +216,20 @@ public sealed class Armory : Component, Component.IPressable
 		var soldier = Validate( caller );
 		if ( soldier is null ) return;
 
-		var given = Loadout.GiveArmoryLoadout( soldier, Offered.Select( x => x.Id ).ToList() );
+		var refused = false;
+		var given = Loadout.GiveArmoryLoadout( soldier, Offered.Select( x => x.Id ).ToList(), def =>
+		{
+			var paid = Pay( soldier, def );
+			refused |= !paid;
+			return paid;
+		} );
+
+		if ( refused ) Notify.Send( caller, NoAmmoText );
+
 		if ( given.Count == 0 )
 		{
+			if ( refused ) return;
+
 			Notify.Send( caller, "Для вашего подразделения и звания здесь ничего нет" );
 			return;
 		}

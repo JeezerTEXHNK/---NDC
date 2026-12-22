@@ -2,6 +2,7 @@
   "Title": "Military RP",
   "Type": "game",
   "Org": "local",
+  "OrgTitle": null,
   "Ident": "military_rp",
   "Schema": 1,
   "IncludeSourceFiles": false,
@@ -11,6 +12,9 @@
   "EditorReferences": null,
   "Mounts": null,
   "IsStandaloneOnly": false,
+  "AI": {
+    "EnableMcpCommunication": true
+  },
   "Metadata": {
     "MaxPlayers": 120,
     "MinPlayers": 1,

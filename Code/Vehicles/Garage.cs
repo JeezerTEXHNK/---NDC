@@ -163,13 +163,24 @@ public sealed class Garage : Component, Component.IPressable
 			return;
 		}
 
-		if ( !Vehicle.Spawn( def, place, soldier ).IsValid() )
+		if ( BaseSupplies.InUse && BaseSupplies.Instance.Fuel < def.Fuel * SupplyCatalog.Config.MinFuelShare )
+		{
+			Notify.Send( caller, "На складе базы нет топлива — нужен подвоз с тылового склада" );
+			return;
+		}
+
+		var vehicle = Vehicle.Spawn( def, place, soldier );
+		if ( !vehicle.IsValid() )
 		{
 			Notify.Send( caller, "Не удалось выдать технику" );
 			return;
 		}
 
+		vehicle.EmptyTanks();
+		var full = vehicle.Restock();
+
 		Notify.Send( caller, $"{def.Name}: стоит на площадке у гаража" );
+		if ( !full ) Notify.Send( caller, "На складе не хватило топлива или боеприпасов: выдано, сколько было" );
 		Log.Info( $"[MilitaryRP] {soldier} взял технику: {def.Name}" );
 	}
 
@@ -246,6 +257,7 @@ public sealed class Garage : Component, Component.IPressable
 
 		Notify.Send( caller, $"{vehicle.Title}: возвращено в гараж" );
 		Log.Info( $"[MilitaryRP] {soldier} вернул технику: {vehicle.Title}" );
+		vehicle.GiveBack();
 		vehicle.Remove();
 	}
 
@@ -255,15 +267,19 @@ public sealed class Garage : Component, Component.IPressable
 		if ( soldier is null ) return;
 
 		var names = new List<string>();
+		var full = true;
 		foreach ( var vehicle in Vehicle.All.ToArray() )
 		{
 			if ( vehicle.IsWrecked || vehicle.WorldPosition.Distance( WorldPosition ) > ServiceRadius ) continue;
-			vehicle.Restore();
+			vehicle.Repair();
+			full &= vehicle.Restock();
 			names.Add( vehicle.Title );
 		}
 
 		Notify.Send( caller, names.Count == 0
 			? "У гаража нет техники"
 			: $"Отремонтировано, заправлено и снаряжено: {string.Join( ", ", names )}" );
+
+		if ( !full ) Notify.Send( caller, "На складе не хватило топлива или боеприпасов: выдано, сколько было" );
 	}
 }

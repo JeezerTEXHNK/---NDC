@@ -210,8 +210,15 @@ public sealed partial class Vehicle
 
 			var before = other.Health;
 			other.Health = Math.Min( def.Health, other.Health + support.Health );
-			other.Fuel = Math.Min( def.Fuel, other.Fuel + support.Fuel );
-			if ( shells ) other.AddShell();
+			other.Fuel += BaseSupplies.TakeFuel( Math.Clamp( def.Fuel - other.Fuel, 0f, support.Fuel ) );
+
+			// One thirtieth of the full set, paid from the base's stock like at the garage.
+			var price = def.AmmoCost / 30f;
+			if ( shells && other.ShellShare < 1f && BaseSupplies.HasAmmo( price ) )
+			{
+				BaseSupplies.TakeAmmo( price );
+				other.AddShell();
+			}
 
 			_supportRepaired += other.Health - before;
 		}

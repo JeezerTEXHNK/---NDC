@@ -108,7 +108,11 @@
 
             result["opfor"] = new Group( "ОПФОР", "dangerous", new List<Item>
             {
-                new( "Боец ОПФОР на прицел", "person_add", () => AdminCommands.RequestBotAt( "opfor", Comms.AimPoint() ) ),
+                new( "Боец ОПФОР", "person_add", () => AdminCommands.RequestNpc( "", 1, Comms.AimPoint() ) ),
+                new( "Группа ОПФОР (5)", "group_add", () => AdminCommands.RequestNpc( "", 5, Comms.AimPoint() ) ),
+                new( "Командир ОПФОР", "military_tech", () => AdminCommands.RequestNpc( "commander", 1, Comms.AimPoint() ) ),
+                new( "Мишень ОПФОР (стоит)", "accessibility", () => AdminCommands.RequestBotAt( "opfor", Comms.AimPoint() ) ),
+                new( "Убрать бойцов ОПФОР", "delete", () => AdminCommands.RequestClearNpcs() ),
                 new( "Боец 501-го на прицел", "person_add", () => AdminCommands.RequestBotAt( "motor501", Comms.AimPoint() ) ),
             } );
         }

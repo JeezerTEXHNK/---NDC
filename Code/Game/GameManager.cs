@@ -60,6 +60,10 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		ExplosivesCatalog.Load();
 		TasksCatalog.Load();
 		VehicleCatalog.Load();
+		UniformCatalog.Load();
+		NpcCatalog.Load();
+		OperationCatalog.Load();
+		SupplyCatalog.Load();
 	}
 
 	/// <summary>
@@ -172,6 +176,7 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		Progression.Tick();
 		DailyTasks.Tick();
 		Police.Tick();
+		ServerState.Ensure();
 
 		if ( _sinceAutoSave >= AutoSaveInterval )
 		{
@@ -237,7 +242,7 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 
 	Soldier SpawnSoldier( Connection channel, PlayerRecord record )
 	{
-		var spawn = PickSpawn();
+		var spawn = PickSpawn( UnitCatalog.GetUnit( record.UnitId )?.IsEvent ?? false );
 		var player = PlayerPrefab.IsValid()
 			? PlayerPrefab.Clone( spawn, name: $"Soldier - {record.Nick}" )
 			: CreateDefaultPlayer( spawn, $"Soldier - {record.Nick}" );
@@ -248,6 +253,7 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		player.GetOrAddComponent<SoldierControls>();
 		player.GetOrAddComponent<VehicleControls>();
 		player.GetOrAddComponent<Parachute>();
+		player.GetOrAddComponent<Uniform>();
 		player.GetOrAddComponent<SoldierRadio>();
 		player.GetOrAddComponent<SoldierVoice>();
 		soldier.ApplyRecord( record );
@@ -296,8 +302,18 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		return go;
 	}
 
-	Transform PickSpawn()
+	/// <summary>
+	/// The army appears at the base, players of the OPFOR side where their soldiers come from.
+	/// </summary>
+	Transform PickSpawn( bool opfor = false )
 	{
+		if ( opfor && OperationPoint.All( OperationPoint.PointKind.EnemySpawn ) is { Count: > 0 } enemy )
+		{
+			var place = Random.Shared.FromList( enemy );
+			var position = Scene.NavMesh.GetRandomPoint( place.WorldPosition, place.Radius ) ?? place.WorldPosition;
+			return new Transform( position + Vector3.Up * 4f, place.WorldRotation );
+		}
+
 		var points = Scene.GetAllComponents<SpawnPoint>().ToArray();
 		if ( points.Length == 0 )
 			return WorldTransform;
@@ -343,7 +359,15 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 	/// Host only. A test soldier without a player behind it: stands still, can be shot, healed,
 	/// cuffed and arrested. Numbers start at 9001; bots are never saved.
 	/// </summary>
-	public Soldier SpawnBot( string unitId )
+	public Soldier SpawnBot( string unitId ) => SpawnBot( unitId, null, null );
+
+	/// <summary>
+	/// Host only. A computer-controlled soldier: the same body as a bot, with <see cref="NpcSoldier"/> in charge.
+	/// Use <see cref="NpcSoldier.Spawn"/>, which also gives him an order.
+	/// </summary>
+	public Soldier SpawnNpc( NpcType type, Transform place ) => SpawnBot( type?.Unit, type, place );
+
+	Soldier SpawnBot( string unitId, NpcType npc, Transform? place )
 	{
 		if ( !Networking.IsHost ) return null;
 
@@ -354,14 +378,14 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		{
 			SteamId = 0, // 0 = the store never saves it
 			CharacterNumber = 9000 + _botCounter,
-			Nick = $"Бот {_botCounter}",
+			Nick = npc is null ? $"Бот {_botCounter}" : npc.Name ?? npc.Id,
 			UnitId = unit?.Id,
-			RankId = UnitCatalog.GetStartRank( unit )?.Id,
+			RankId = npc?.Rank ?? UnitCatalog.GetStartRank( unit )?.Id,
 			FirstJoinUtc = DateTime.UtcNow,
 		};
 		FixRecord( record );
 
-		var spawn = PickSpawn();
+		var spawn = place ?? PickSpawn();
 		var name = $"Bot - {record.Nick}";
 		var player = PlayerPrefab.IsValid() ? PlayerPrefab.Clone( spawn, name: name ) : CreateDefaultPlayer( spawn, name );
 
@@ -376,6 +400,7 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 
 		var soldier = player.GetOrAddComponent<Soldier>();
 		soldier.IsBot = true;
+		soldier.IsNpc = npc is not null;
 
 		// Nor may its weapons: the inventory would feed them the host's mouse buttons.
 		player.GetOrAddComponent<BaseInventoryComponent>().ManualPumping = true;
@@ -383,12 +408,16 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 		player.GetOrAddComponent<SoldierControls>();
 		player.GetOrAddComponent<VehicleControls>();
 		player.GetOrAddComponent<Parachute>();
+		player.GetOrAddComponent<Uniform>();
 		soldier.ApplyRecord( record );
+
+		if ( npc is not null ) player.GetOrAddComponent<NpcSoldier>();
 
 		player.NetworkSpawn();
 
 		player.GetComponent<SoldierHealth>().Revive();
-		Loadout.GiveSpawnLoadout( soldier );
+		if ( npc is null ) Loadout.GiveSpawnLoadout( soldier );
+		else player.GetComponent<NpcSoldier>().Setup( npc );
 
 		_bots.Add( soldier );
 		return soldier;
@@ -430,7 +459,7 @@ public sealed class GameManager : Component, Component.INetworkListener, IChatEv
 			return;
 		}
 
-		var spawn = PickSpawn();
+		var spawn = PickSpawn( soldier.IsOpfor );
 		soldier.TeleportTo( spawn.Position, spawn.Rotation );
 
 		soldier.GetComponent<SoldierHealth>()?.Revive();

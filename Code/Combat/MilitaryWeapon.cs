@@ -243,6 +243,9 @@ public sealed partial class MilitaryWeapon : BaseCombatWeapon
 	/// </summary>
 	protected override void CreateViewModel()
 	{
+		// Bots and NPC soldiers belong to the host, but the view is his own: no guns of theirs in it.
+		if ( HolderSoldier is { IsBot: true } ) return;
+
 		if ( ViewModelPrefab is not null )
 		{
 			base.CreateViewModel();
@@ -268,6 +271,7 @@ public sealed partial class MilitaryWeapon : BaseCombatWeapon
 			renderer.RenderType = ModelRenderer.ShadowRenderType.Off;
 
 		ApplyModelPose( gun );
+		MeasureSights( gun );
 
 		root.Enabled = true;
 		ViewModel = root;
@@ -357,6 +361,7 @@ public sealed partial class MilitaryWeapon : BaseCombatWeapon
 		if ( !IsEquipment )
 		{
 			base.PrimaryAttack();
+			AddRecoil();
 			return;
 		}
 
@@ -562,7 +567,7 @@ public sealed partial class MilitaryWeapon : BaseCombatWeapon
 		using var scope = painter.Scope();
 
 		// Binoculars draw their own reticle (HUD).
-		if ( IsZoomed ) return;
+		if ( IsZoomed || IsScoped ) return;
 
 		if ( IsEquipment )
 		{

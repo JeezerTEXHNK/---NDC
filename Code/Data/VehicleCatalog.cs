@@ -66,6 +66,16 @@ public sealed class VehicleDefinition
 	public string MinRank { get; set; }
 
 	/// <summary>
+	/// Ammunition a full set of shells and rockets costs the base (config/supplies.json).
+	/// </summary>
+	public float AmmoCost { get; set; }
+
+	/// <summary>
+	/// A supply truck: how much it carries from the rear depot to the base. 0 = no cargo.
+	/// </summary>
+	public float Cargo { get; set; }
+
+	/// <summary>
 	/// Who may drive it and fire its gun. Empty = everyone. Passenger seats are open to all.
 	/// </summary>
 	public List<string> CrewUnits { get; set; } = new();

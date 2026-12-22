@@ -17,6 +17,7 @@
                     <div class="tab @(_tab == Tab.Perks ? "active" : "")" onclick=@(() => _tab = Tab.Perks)><i>upgrade</i>@PerksTabTitle( me )</div>
                     <div class="tab @(_tab == Tab.Tasks ? "active" : "")" onclick=@(() => _tab = Tab.Tasks)><i>assignment</i>@TasksTabTitle( me )</div>
                     <div class="tab @(_tab == Tab.Stats ? "active" : "")" onclick=@(() => _tab = Tab.Stats)><i>leaderboard</i>Статистика</div>
+                    <div class="tab @(_tab == Tab.Operations ? "active" : "")" onclick=@(() => _tab = Tab.Operations)><i>flag</i>Операции</div>
                     <div class="tab @(_tab == Tab.Units ? "active" : "")" onclick=@(() => _tab = Tab.Units)><i>groups</i>Подразделения</div>
                     <div class="tab @(_tab == Tab.Help ? "active" : "")" onclick=@(() => _tab = Tab.Help)><i>help</i>Справка</div>
                 </div>
@@ -222,6 +223,69 @@
                         </div>
                     </div>
                 }
+                else if ( _tab == Tab.Operations )
+                {
+                    var operation = Operation.Instance;
+                    var startError = operation?.CheckStart( me ) ?? (operation is null ? "Сервер ещё запускается" : null);
+
+                    <div class="columns">
+                        <div class="column wide">
+                            @if ( operation is { IsActive: true } )
+                            {
+                                <div class="section-title">Идёт операция</div>
+                                <div class="unit-row mine">
+                                    <div class="unit-main">
+                                        <div class="unit-name">@($"{operation.Mode?.Name} — {operation.SecondsLeft / 60}:{operation.SecondsLeft % 60:00}")</div>
+                                        <div class="unit-desc">@operation.Objective</div>
+                                        <div class="unit-senior">@($"Противник: {operation.EnemiesLeft}")</div>
+                                    </div>
+                                    @if ( operation.CanStop( me ) )
+                                    {
+                                        <div class="btn secondary" onclick=@StopOperation><i>stop</i>Остановить</div>
+                                    }
+                                </div>
+                            }
+
+                            <div class="section-title">Режимы</div>
+                            @foreach ( var mode in OperationCatalog.Config.Modes )
+                            {
+                                var modeId = mode.Id;
+                                <div class="unit-row">
+                                    <div class="unit-main">
+                                        <div class="unit-name">@mode.Name</div>
+                                        <div class="unit-desc">@mode.Description</div>
+                                        <div class="unit-senior">@ModeText( mode )</div>
+                                    </div>
+                                    <div class="btn @(startError is null ? "" : "disabled")" onclick=@(() => StartOperation( modeId, startError ))><i>play_arrow</i>Начать</div>
+                                </div>
+                            }
+                            @if ( startError is not null && operation is not { IsActive: true } )
+                            {
+                                <div class="hint">@startError</div>
+                            }
+                        </div>
+
+                        <div class="column">
+                            <div class="section-title">Склад базы</div>
+                            @if ( BaseSupplies.InUse )
+                            {
+                                var stock = BaseSupplies.Instance;
+                                <div class="field"><span class="label">Топливо</span><span class="value">@($"{stock.FuelShown} из {SupplyCatalog.Config.MaxFuel:0}")</span></div>
+                                <div class="field"><span class="label">Боеприпасы</span><span class="value">@($"{stock.AmmoShown} из {SupplyCatalog.Config.MaxAmmo:0}")</span></div>
+                                <div class="help-line">Топливо расходуют техника и гараж, боеприпасы — оружейная, пушки и ракеты.</div>
+                                <div class="help-line">Пополнить: возьмите в гараже грузовик снабжения, загрузитесь на тыловом складе и разгрузитесь у склада базы. Выполненные операции тоже пополняют склад.</div>
+                            }
+                            else
+                            {
+                                <div class="empty">Запасы не ограничены</div>
+                            }
+
+                            <div class="section-title">Как это работает</div>
+                            <div class="help-line">Операцию начинает офицер или ведущий. Если офицеров на сервере нет, её может начать любой боец подразделения.</div>
+                            <div class="help-line">Награда зависит от времени в зоне боя и уничтоженных противников.</div>
+                        </div>
+                    </div>
+                }
                 else if ( _tab == Tab.Units )
                 {
                     <div class="hint">Новобранцев из призывников набирают офицеры подразделения (TAB → карточка → Перевод). Перевод между подразделениями — через администрацию.</div>
@@ -243,6 +307,12 @@
                                 </div>
                                 <div class="unit-cell @(CanJoinLevel( unit, me ) ? "ok" : "locked")">@RequirementText( unit, me )</div>
                                 <div class="unit-cell">@MembersText( unit, members.Count )</div>
+                                @if ( unit.SelfEnlist && me.Unit is { IsDefault: true } )
+                                {
+                                    var unitId = unit.Id;
+                                    var enlistError = AdminCommands.CheckEnlist( me, unit );
+                                    <div class="btn @(enlistError is null ? "" : "disabled")" onclick=@(() => Enlist( unitId, enlistError ))>@(enlistError ?? "Вступить")</div>
+                                }
                             </div>
                         }
                     </div>
@@ -282,7 +352,7 @@
 
 @code
 {
-    enum Tab { Profile, Perks, Tasks, Stats, Units, Help }
+    enum Tab { Profile, Perks, Tasks, Stats, Operations, Units, Help }
 
     Tab _tab = Tab.Profile;
     RealTimeSince _sinceResetClick = 100;
@@ -300,6 +370,7 @@
         new( "G", "говорить в рацию (держать)" ),
         new( "H", "следующий канал рации" ),
         new( "E", "использовать, оружейная, гараж, сесть в технику и выйти" ),
+        new( "ПКМ (держать)", "целиться; у снайперских винтовок — оптика" ),
         new( "1–9", "оружие и снаряжение, 0 — убрать" ),
         new( "Shift", "бег (тратит выносливость)" ),
         new( "Пробел", "прыжок (тратит выносливость)" ),
@@ -431,6 +502,8 @@
         DailyTasks.Command => "record_voice_over",
         DailyTasks.Gesture => "front_hand",
         DailyTasks.Roleplay => "theater_comedy",
+        DailyTasks.Operation => "flag",
+        DailyTasks.Supply => "local_shipping",
         DailyTasks.Play => "schedule",
         _ => "assignment"
     };
@@ -490,7 +563,28 @@
         }
     }
 
+    // ---------- operations ----------
+
+    static void StartOperation( string modeId, string error )
+    {
+        if ( error is not null ) { Notify.Local( error ); return; }
+
+        Operation.RequestStart( modeId );
+        GameMenus.CloseAll();
+    }
+
+    static void StopOperation() => Operation.RequestStop();
+
+    static string ModeText( OperationMode mode )
+        => $"{mode.Minutes:0} мин · за победу {mode.Xp} опыта и {ProgressionCatalog.FormatMoney( mode.Money )} · базе: топливо +{mode.Fuel:0}, боеприпасы +{mode.Ammo:0}";
+
     // ---------- units ----------
+
+    static void Enlist( string unitId, string error )
+    {
+        if ( error is not null ) { Notify.Local( error ); return; }
+        AdminCommands.RequestEnlist( unitId );
+    }
 
     static string UnitTitle( UnitDefinition unit )
     {
@@ -605,7 +699,18 @@
             hash.Add( me.PlaytimeSeconds );
         }
 
-        if ( _tab is Tab.Stats or Tab.Units or Tab.Tasks )
+        if ( _tab == Tab.Operations )
+        {
+            hash.Add( Operation.Instance?.Stage );
+            hash.Add( Operation.Instance?.SecondsLeft );
+            hash.Add( Operation.Instance?.CooldownLeft );
+            hash.Add( Operation.Instance?.EnemiesLeft );
+            hash.Add( Operation.Instance?.Objective );
+            hash.Add( BaseSupplies.Instance?.FuelShown );
+            hash.Add( BaseSupplies.Instance?.AmmoShown );
+        }
+
+        if ( _tab is Tab.Stats or Tab.Units or Tab.Tasks or Tab.Operations )
         {
             hash.Add( _sort );
 

@@ -6,11 +6,14 @@ obj/
 bin/
 *.csproj
 *.sln
+*.slnx
+launchSettings.json
 *.user
 .sbox/
 
 # compiled assets
 *_c
+*.scene_d
 
 # OS
 .DS_Store

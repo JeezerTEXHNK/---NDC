@@ -182,8 +182,10 @@ public static class Progression
 		killer.Record.Kills++;
 		killer.ApplyProgress();
 		DailyTasks.Count( killer, DailyTasks.Kill );
+		Operation.OnKill( killer );
 
-		GiveXp( killer, Config.KillXp, "за уничтожение противника" );
-		GiveMoney( killer, Config.KillMoney, "за уничтожение противника", notify: false );
+		var share = victim.IsNpc ? Math.Clamp( NpcCatalog.Config.RewardShare, 0f, 1f ) : 1f;
+		GiveXp( killer, (long)MathF.Round( Config.KillXp * share ), "за уничтожение противника" );
+		GiveMoney( killer, (long)MathF.Round( Config.KillMoney * share ), "за уничтожение противника", notify: false );
 	}
 }

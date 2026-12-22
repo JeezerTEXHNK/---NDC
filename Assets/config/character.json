@@ -45,6 +45,8 @@
     { "Id": "arms",    "Name": "Защита рук",      "Icon": "back_hand",          "Effect": "−{0}% урона в руки", "PerLevel": 4,  "MaxLevel": 5 },
     { "Id": "legs",    "Name": "Защита ног",      "Icon": "directions_walk",    "Effect": "−{0}% урона в ноги", "PerLevel": 4,  "MaxLevel": 5 },
     { "Id": "stamina", "Name": "Выносливость",    "Icon": "directions_run",     "Effect": "+{0} к выносливости", "PerLevel": 10, "MaxLevel": 5 },
-    { "Id": "spread",  "Name": "Меткость",        "Icon": "center_focus_strong","Effect": "−{0}% разброса (для нового выданного оружия)", "PerLevel": 5,  "MaxLevel": 5 }
+    { "Id": "spread",  "Name": "Меткость",        "Icon": "center_focus_strong","Effect": "−{0}% разброса (для нового выданного оружия)", "PerLevel": 5,  "MaxLevel": 5 },
+    { "Id": "aim",     "Name": "Быстрое прицеливание", "Icon": "visibility",    "Effect": "+{0}% к скорости прицеливания", "PerLevel": 10, "MaxLevel": 5 },
+    { "Id": "recoil",  "Name": "Контроль отдачи", "Icon": "fitness_center",     "Effect": "−{0}% отдачи", "PerLevel": 6,  "MaxLevel": 5 }
   ]
 }

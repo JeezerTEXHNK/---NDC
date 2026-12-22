@@ -72,12 +72,15 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 		if ( attacker.IsValid() && attacker != Soldier )
 			amount *= 1f + Perks.Value( attacker, "damage" ) / 100f;
 
+		if ( attacker is { IsNpc: true } && !blast ) amount *= NpcCatalog.Config.DamageShare;
+
 		amount *= 1f - Perks.Protection( Soldier, part );
 
 		if ( amount <= 0 ) return;
 
 		Health = Math.Max( 0f, Health - amount );
 		_sinceDamage = 0;
+		GetComponent<NpcSoldier>()?.OnHurt( attacker );
 
 		if ( Health <= 0 )
 		{
@@ -269,6 +272,9 @@ public sealed class SoldierHealth : Component, Component.IDamageable
 		// Bots get back up by themselves.
 		if ( Soldier is { IsBot: true } )
 		{
+			// Operation enemies stay dead; NpcSoldier removes the body.
+			if ( Soldier.IsNpc ) return;
+
 			if ( Networking.IsHost && _sinceDeathHost >= WeaponCatalog.Combat.RespawnDelay )
 				GameManager.Instance?.Respawn( Soldier );
 			return;

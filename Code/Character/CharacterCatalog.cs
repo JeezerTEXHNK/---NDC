@@ -171,7 +171,7 @@ public static class CharacterCatalog
 	/// <summary>
 	/// Perk ids the code knows what to do with.
 	/// </summary>
-	public static readonly string[] KnownPerks = { "health", "regen", "damage", "head", "torso", "arms", "legs", "stamina", "spread" };
+	public static readonly string[] KnownPerks = { "health", "regen", "damage", "head", "torso", "arms", "legs", "stamina", "spread", "aim", "recoil" };
 
 	static CharacterConfig _config;
 

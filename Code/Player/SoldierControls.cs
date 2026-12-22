@@ -97,6 +97,11 @@ public sealed class SoldierControls : Component
 		}
 
 		var limit = soldier.IsCuffed ? WeaponCatalog.Combat.CuffedSpeed : float.MaxValue;
+
+		// Aiming: slow steps, no running.
+		var weapon = GetComponent<BaseInventoryComponent>()?.ActiveItem as MilitaryWeapon;
+		if ( weapon is { IsAiming: true } ) limit = MathF.Min( limit, _walkSpeed * WeaponCatalog.Combat.AimWalkSpeed );
+
 		var walk = MathF.Min( _walkSpeed, limit );
 		controller.WalkSpeed = walk;
 		controller.RunSpeed = Exhausted ? walk : MathF.Min( _runSpeed, limit );
@@ -220,7 +225,8 @@ public sealed class SoldierControls : Component
 		var controller = GetComponent<PlayerController>();
 		if ( !camera.IsValid() || !controller.IsValid() ) return;
 
-		var hide = dead || controller.ThirdPerson || VehicleSeat.Of( GetComponent<Soldier>() ) is { AllowWeapons: false } || Spectator.Number != 0;
+		var hide = dead || controller.ThirdPerson || VehicleSeat.Of( GetComponent<Soldier>() ) is { AllowWeapons: false } || Spectator.Number != 0
+			|| GetComponent<BaseInventoryComponent>()?.ActiveItem is MilitaryWeapon { IsScoped: true };
 		if ( hide ) camera.RenderExcludeTags.Add( "firstperson" );
 		else camera.RenderExcludeTags.Remove( "firstperson" );
 	}
